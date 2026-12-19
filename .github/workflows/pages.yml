@@ -1,4 +1,4 @@
-name: Deploy Pocu Market to GitHub Pages
+﻿name: Deploy Pocu Market to GitHub Pages
 
 on:
   push:
@@ -64,3 +64,4 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
