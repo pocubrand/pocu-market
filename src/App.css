@@ -1296,3 +1296,11 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
 .faq-section{row-gap:0}
 .faq-section details p{margin:8px 0 0}
 .faq-section details[open]{padding-bottom:0}
+/* Keep FAQ items in one normal-flow column so an expanded answer cannot create grid-row gaps. */
+.faq-section>.faq-list{min-width:0}
+.faq-section>.faq-list>details{display:block;width:100%;margin:0}
+@media(min-width:851px){
+ .faq-section>.faq-heading{grid-column:1;grid-row:1;align-self:start}
+ .faq-section>.faq-list{grid-column:2;grid-row:1 / span 2;align-self:start}
+ .faq-section>.faq-list>details{grid-column:auto;grid-row:auto}
+}
