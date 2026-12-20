@@ -34,6 +34,9 @@ export default function AccountWorkspace({ initialActive, onTabChange, onHome, s
   const [retryVersion, setRetryVersion] = useState(0)
   const [conversationOrderId, setConversationOrderId] = useState<string | null>(null)
   const [orderQuery, setOrderQuery] = useState('')
+  const [notificationActionError, setNotificationActionError] = useState('')
+  const [notificationPendingIds, setNotificationPendingIds] = useState<string[]>([])
+  const [markingAllNotifications, setMarkingAllNotifications] = useState(false)
   const profile = session?.profile
   const accessToken = session?.accessToken
   const requestKey = accessToken ? accessToken + ':' + retryVersion : ''
@@ -97,22 +100,30 @@ export default function AccountWorkspace({ initialActive, onTabChange, onHome, s
   }
   const formatCoins = (value: number) => new Intl.NumberFormat('ru-RU').format(value)
   const markNotificationRead = async (notification: MarketNotification) => {
-    if (!accessToken || notification.readAt) return
+    if (!accessToken || notification.readAt || notificationPendingIds.includes(notification.id) || markingAllNotifications) return
+    setNotificationActionError('')
+    setNotificationPendingIds(current => [...current, notification.id])
     try {
       await marketApi.markMyNotificationsRead([notification.id], accessToken)
       setNotificationState(current => current?.key === requestKey ? { ...current, unreadCount: Math.max(0, current.unreadCount - 1), notifications: current.notifications.map(item => item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item) } : current)
     } catch (error) {
-      setNotificationState(current => current?.key === requestKey ? { ...current, error: error instanceof Error ? error.message : 'Не удалось отметить уведомление прочитанным.' } : current)
+      setNotificationActionError(error instanceof Error ? error.message : 'Не удалось отметить уведомление прочитанным.')
+    } finally {
+      setNotificationPendingIds(current => current.filter(id => id !== notification.id))
     }
   }
   const markAllNotificationsRead = async () => {
-    if (!accessToken || unreadNotifications === 0) return
+    if (!accessToken || unreadNotifications === 0 || markingAllNotifications || notificationPendingIds.length > 0) return
+    setNotificationActionError('')
+    setMarkingAllNotifications(true)
     try {
       await marketApi.markMyNotificationsRead(null, accessToken)
       const now = new Date().toISOString()
       setNotificationState(current => current?.key === requestKey ? { ...current, unreadCount: 0, notifications: current.notifications.map(item => ({ ...item, readAt: item.readAt || now })) } : current)
     } catch (error) {
-      setNotificationState(current => current?.key === requestKey ? { ...current, error: error instanceof Error ? error.message : 'Не удалось обновить уведомления.' } : current)
+      setNotificationActionError(error instanceof Error ? error.message : 'Не удалось обновить уведомления.')
+    } finally {
+      setMarkingAllNotifications(false)
     }
   }
 
@@ -157,12 +168,13 @@ export default function AccountWorkspace({ initialActive, onTabChange, onHome, s
             </> : <div className="workspace-notice"><span><Icon name="coins" size={17} /></span><div><strong>Кошелёк пока не создан</strong><p>Единый баланс появится после первого подтверждённого начисления. Мы не создаём пустые счета и не показываем фиктивный баланс.</p></div></div>}
           </div>
           : active === 'notifications' ? <div className="workspace-detail notifications-detail">
-            <div className="workspace-title-row"><div><span className="detail-icon"><Icon name="bell" size={24} /></span><span className="section-kicker">ЛИЧНЫЙ КАБИНЕТ / УВЕДОМЛЕНИЯ</span><h2>Центр уведомлений</h2><p>Важные изменения по вашим заказам и сообщения от команды.</p></div>{session && unreadNotifications > 0 && <button className="subtle-action" onClick={() => void markAllNotificationsRead()}>Отметить всё прочитанным</button>}</div>
+            <div className="workspace-title-row"><div><span className="detail-icon"><Icon name="bell" size={24} /></span><span className="section-kicker">ЛИЧНЫЙ КАБИНЕТ / УВЕДОМЛЕНИЯ</span><h2>Центр уведомлений</h2><p>Важные изменения по вашим заказам и сообщения от команды.</p></div>{session && unreadNotifications > 0 && <button className="subtle-action" disabled={markingAllNotifications || notificationPendingIds.length > 0} onClick={() => void markAllNotificationsRead()}>{markingAllNotifications ? 'Обновляем…' : 'Отметить всё прочитанным'}</button>}</div>
+            {notificationActionError && <div className="admin-access-warning" role="alert"><span><Icon name="shield" size={17} /></span><div><strong>Не удалось обновить уведомления</strong><p>{notificationActionError}</p><button className="subtle-action" onClick={() => setNotificationActionError('')}>Скрыть</button></div></div>}
             {!session ? <div className="workspace-notice"><span><Icon name="user" size={17} /></span><div><strong>Войдите через Pocu ID</strong><p>Уведомления привязаны к вашему аккаунту.</p>{authConfigured && <button className="subtle-action" onClick={onLogin}>Войти с помощью Pocu ID <Icon name="arrow-up-right" size={14} /></button>}</div></div>
             : notificationsLoading ? <div className="workspace-notice"><span><Icon name="clock" size={17} /></span><div><strong>Загружаем уведомления</strong><p>Получаем последние события аккаунта.</p></div></div>
             : notificationsError ? <div className="workspace-notice" role="alert"><span><Icon name="shield" size={17} /></span><div><strong>Не удалось загрузить уведомления</strong><p>{notificationsError}</p><button className="subtle-action" onClick={() => setRetryVersion(value => value + 1)}>Повторить <Icon name="refresh" size={14} /></button></div></div>
             : notifications.length === 0 ? <div className="workspace-notice"><span><Icon name="bell" size={17} /></span><div><strong>Пока нет уведомлений</strong><p>Здесь появятся обновления статусов заказов и ответы команды.</p></div></div>
-            : <div className="notification-list">{notifications.map(notification => <article className={notification.readAt ? 'notification-card' : 'notification-card unread'} key={notification.id}><div className="notification-card-icon"><Icon name={notification.type === 'message' ? 'file' : 'bell'} size={18} /></div><div className="notification-card-content"><div className="notification-card-heading"><strong>{notification.title}</strong>{!notification.readAt && <span className="notification-unread-dot" aria-label="Не прочитано" />}</div><p>{notification.body}</p><time>{formatDate(notification.createdAt)}</time><div className="notification-card-actions">{!notification.readAt && <button className="subtle-action" onClick={() => void markNotificationRead(notification)}>Отметить прочитанным</button>}{notification.targetPath?.includes('/orders') && <button className="subtle-action" onClick={() => { void markNotificationRead(notification); changeTab('orders') }}>Открыть заказы <Icon name="arrow-up-right" size={14} /></button>}</div></div></article>)}</div>}
+            : <><div className="notification-list">{notifications.map(notification => <article className={notification.readAt ? 'notification-card' : 'notification-card unread'} key={notification.id}><div className="notification-card-icon"><Icon name={notification.type === 'message' ? 'file' : 'bell'} size={18} /></div><div className="notification-card-content"><div className="notification-card-heading"><strong>{notification.title}</strong>{!notification.readAt && <span className="notification-unread-dot" aria-label="Не прочитано" />}</div><p>{notification.body}</p><time>{formatDate(notification.createdAt)}</time><div className="notification-card-actions">{!notification.readAt && <button className="subtle-action" disabled={notificationPendingIds.includes(notification.id) || markingAllNotifications} onClick={() => void markNotificationRead(notification)}>{notificationPendingIds.includes(notification.id) ? 'Обновляем…' : 'Отметить прочитанным'}</button>}{notification.targetPath?.includes('/orders') && <button className="subtle-action" onClick={() => { void markNotificationRead(notification); changeTab('orders') }}>Открыть заказы <Icon name="arrow-up-right" size={14} /></button>}</div></div></article>)}</div></>}
           </div>
           : <div className="workspace-detail"><span className="detail-icon"><Icon name={details[active].icon} size={24} /></span><span className="section-kicker">ЛИЧНЫЙ КАБИНЕТ / {active.toUpperCase()}</span><h2>{details[active].title}</h2><p>{details[active].description}</p>{active === 'profile' && session && <div className="workspace-notice"><span><Icon name="user" size={17} /></span><div>{profile?.picture && <img className="profile-avatar-large" src={profile.picture} alt="Аватар профиля" /> }<strong>{profile?.name || profile?.preferred_username || 'Пользователь Pocu ID'}</strong><p>{profile?.email || 'Email не передан запрошенными scopes'}<br />Имя пользователя: {profile?.preferred_username || 'не указано'}</p><a className="subtle-action" href="https://pocubrand.github.io/pocu-id/dashboard/profile/" target="_blank" rel="noreferrer">Изменить имя и аватар в Pocu ID</a><button className="subtle-action" onClick={onLogout}>Выйти из аккаунта</button></div></div>}<div className="workspace-notice"><span><Icon name="clock" size={17} /></span><div><strong>{active === 'profile' && session ? 'Данные получены от Pocu ID' : 'Раздел пока не подключён'}</strong><p>{details[active].note}</p></div></div></div>}
         </div>
