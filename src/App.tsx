@@ -89,6 +89,7 @@ function App() {
         scene.style.setProperty('--scene-scale', (1 + progress * 0.22 * motionScale).toFixed(4))
         scene.style.setProperty('--scene-rotate', `${(progress * 13 * motionScale - 6 * motionScale).toFixed(2)}deg`)
         scene.style.setProperty('--hero-opacity', (1 - Math.min(1, progress * 2.8)).toFixed(3))
+        scene.style.setProperty('--hero-art-y', `${(-progress * window.innerHeight * 1.15).toFixed(1)}px`)
         const topCopyOpacity = isCoarsePointer ? (progress - 0.18) * 4 : (progress - 0.4) * 2.8
         scene.style.setProperty('--scene-top-opacity', Math.min(1, Math.max(0, topCopyOpacity)).toFixed(3))
         const worldStart = isCoarsePointer ? 0.34 : 0.12

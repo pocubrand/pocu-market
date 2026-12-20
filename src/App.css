@@ -1306,8 +1306,11 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
 }
 
 
-/* Fade the complete first-slide artwork as one layer; glass panels intentionally keep their own opacity. */
-.pocu-parallax>.parallax-sticky>.hero-section .hero-art{
-  opacity:var(--hero-opacity,1);
-  transition:opacity .08s linear;
+/* On phones, move the first-slide artwork above the viewport instead of fading it. */
+@media(max-width:700px){
+  .pocu-parallax>.parallax-sticky>.hero-section .hero-art{
+    opacity:1!important;
+    translate:0 var(--hero-art-y,0px);
+    transition:none;
+  }
 }
