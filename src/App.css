@@ -756,9 +756,9 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
 
 /* Mobile-first Pocu Universe composition. Keep depth, reduce travel and visual crowding. */
 @media(max-width:700px){
-  .pocu-parallax{height:178svh;height:178vh;min-height:0;margin-inline:-20px;overflow:clip}
+  .pocu-parallax{height:178vh;height:178svh;min-height:0;margin-inline:-20px;overflow:clip}
   .pocu-parallax>.parallax-sticky{
-    height:100svh;height:100vh;min-height:560px;overflow:hidden;
+    height:100vh;height:100svh;min-height:560px;overflow:hidden;
     isolation:isolate;contain:paint;
   }
   .pocu-parallax>.parallax-sticky>.hero-section{

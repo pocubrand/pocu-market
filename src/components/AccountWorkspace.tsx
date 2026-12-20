@@ -77,6 +77,47 @@ export default function AccountWorkspace({ initialActive, onTabChange, onHome, s
     return () => controller.abort()
   }, [accessToken, requestKey])
 
+  // Keep the open account workspace in sync without requiring a manual reload.
+  useEffect(() => {
+    if (!accessToken) return
+    let active = true
+    let refreshing = false
+    let activeController: AbortController | null = null
+    const refreshLiveData = async () => {
+      if (!active || refreshing || document.visibilityState !== 'visible') return
+      refreshing = true
+      const controller = new AbortController()
+      activeController = controller
+      try {
+        const [ordersResult, notificationsResult] = await Promise.allSettled([
+          marketApi.getMyOrders({ accessToken, signal: controller.signal }),
+          marketApi.getMyNotifications({ accessToken, signal: controller.signal }),
+        ])
+        if (!active || controller.signal.aborted) return
+        if (ordersResult.status === 'fulfilled') {
+          setOrderState({ key: requestKey, orders: ordersResult.value.orders, error: '' })
+        }
+        if (notificationsResult.status === 'fulfilled') {
+          setNotificationState({ key: requestKey, notifications: notificationsResult.value.notifications, unreadCount: notificationsResult.value.unreadCount, error: '' })
+        }
+      } finally {
+        if (activeController === controller) activeController = null
+        refreshing = false
+      }
+    }
+    const interval = window.setInterval(() => { void refreshLiveData() }, 30_000)
+    const onVisibilityChange = () => { if (document.visibilityState === 'visible') void refreshLiveData() }
+    window.addEventListener('focus', onVisibilityChange)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      active = false
+      activeController?.abort()
+      window.clearInterval(interval)
+      window.removeEventListener('focus', onVisibilityChange)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [accessToken, requestKey])
+
   const currentOrderState = orderState?.key === requestKey ? orderState : null
   const currentWalletState = walletState?.key === requestKey ? walletState : null
   const currentNotificationState = notificationState?.key === requestKey ? notificationState : null

@@ -89,8 +89,11 @@ function App() {
         scene.style.setProperty('--scene-scale', (1 + progress * 0.22 * motionScale).toFixed(4))
         scene.style.setProperty('--scene-rotate', `${(progress * 13 * motionScale - 6 * motionScale).toFixed(2)}deg`)
         scene.style.setProperty('--hero-opacity', (1 - Math.min(1, progress * 2.8)).toFixed(3))
-        scene.style.setProperty('--scene-top-opacity', Math.min(1, Math.max(0, (progress - 0.4) * 2.8)).toFixed(3))
-        const worldProgress = Math.min(1, Math.max(0, (progress - 0.12) / 0.70))
+        const topCopyOpacity = isCoarsePointer ? (progress - 0.18) * 4 : (progress - 0.4) * 2.8
+        scene.style.setProperty('--scene-top-opacity', Math.min(1, Math.max(0, topCopyOpacity)).toFixed(3))
+        const worldStart = isCoarsePointer ? 0.34 : 0.12
+        const worldDuration = isCoarsePointer ? 0.50 : 0.70
+        const worldProgress = Math.min(1, Math.max(0, (progress - worldStart) / worldDuration))
         const worldEase = worldProgress * worldProgress * (3 - 2 * worldProgress)
         scene.style.setProperty('--world-opacity', worldEase.toFixed(3))
         scene.style.setProperty('--world-enter', worldEase.toFixed(4))
@@ -98,7 +101,8 @@ function App() {
         scene.style.setProperty('--card-main-drift', `${(drift * 9).toFixed(2)}px`)
         scene.style.setProperty('--card-back-drift', `${(drift * -12).toFixed(2)}px`)
         scene.style.setProperty('--card-side-drift', `${(drift * 14).toFixed(2)}px`)
-        scene.style.setProperty('--scene-bottom-opacity', Math.min(1, Math.max(0, (progress - 0.42) * 2.1)).toFixed(3))
+        const bottomCopyOpacity = isCoarsePointer ? (progress - 0.58) * 3.2 : (progress - 0.42) * 2.1
+        scene.style.setProperty('--scene-bottom-opacity', Math.min(1, Math.max(0, bottomCopyOpacity)).toFixed(3))
       })
     }
     updateProgress()
