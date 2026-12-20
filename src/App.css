@@ -1304,3 +1304,10 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
  .faq-section>.faq-list{grid-column:2;grid-row:1 / span 2;align-self:start}
  .faq-section>.faq-list>details{grid-column:auto;grid-row:auto}
 }
+
+
+/* Fade the complete first-slide artwork as one layer; glass panels intentionally keep their own opacity. */
+.pocu-parallax>.parallax-sticky>.hero-section .hero-art{
+  opacity:var(--hero-opacity,1);
+  transition:opacity .08s linear;
+}
