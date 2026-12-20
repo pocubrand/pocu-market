@@ -1,6 +1,6 @@
 # Pocu Market — готовность к GitHub Pages
 
-Проверка состояния: 19 декабря 2026 г.
+Проверка состояния: 20 декабря 2026 г.
 
 ## Текущее состояние
 
@@ -8,10 +8,10 @@
 - [x] Production Pages build проверен с `GITHUB_REPOSITORY=pocubrand/pocu-market`: assets используют base path `/pocu-market/`, в bundle встроены публичный client ID и production callback.
 - [x] Oxlint: 0 warnings, 0 errors.
 - [x] `npm audit`: 0 vulnerabilities.
-- [x] Supabase Edge Function market-api активна, health API version 19 (развёрнутая версия функции — 26); Pocu ID OIDC Edge Function — версия 23.
-- [x] GET /health и GET /v1/catalog отвечают HTTP 200; health сообщает API version 19.
+- [x] Supabase Edge Function market-api активна, health API version 20 (развёрнутая версия функции — 27); Pocu ID OIDC Edge Function — версия 23.
+- [x] GET /health и GET /v1/catalog отвечают HTTP 200; health сообщает API version 20.
 - [x] На момент проверки публичный каталог возвращает одну видимую категорию и ноль опубликованных услуг; пустое состояние интерфейса соответствует текущим данным.
-- [x] Edge Function v26 развёрнута; product event без ключа и admin client routes без Pocu ID возвращают HTTP 401.
+- [x] Edge Function v27 развёрнута; product event без ключа и admin client routes без Pocu ID возвращают HTTP 401.
 - [x] Admin Coins endpoints без токена отвечают HTTP 401; CORS preflight с localhost возвращает 204 и разрешает idempotency-key.
 - [x] Admin bonus rules и product-client endpoints без токена отвечают HTTP 401; CORS preflight разрешён.
 - [x] API event endpoint без product API key отвечает HTTP 401.
@@ -52,7 +52,7 @@
 - [x] Локальный smoke test кнопки входа перенаправляет на Pocu ID login с client ID `pocu-market-prod`, localhost callback и PKCE S256; завершённый вход в тестовом headless-профиле не выполнялся.
 - [x] Проверены ширины 320, 360, 390, 430, 768, 1024 и 1440 px: горизонтальная прокрутка страницы отсутствует (`scrollX=0`); на 320 px горизонтальный overflow ограничен `overflow-x: clip`.
 - [x] Добавлен GitHub Actions workflow для сборки и публикации Pages; публичный OAuth client ID `pocu-market-prod` используется как безопасное значение по умолчанию, переменная репозитория может его переопределить.
-- [ ] Публичный репозиторий не создан, frontend не опубликован и не отправлен в GitHub.
+- [x] Публичный репозиторий `pocubrand/pocu-market` создан; предыдущая версия сайта опубликована на GitHub Pages. Изменения этого цикла пока локальные и ожидают финальной проверки и push.
 
 ## Облачные ссылки и переписка
 
@@ -60,11 +60,18 @@
 
 Приватный bucket market-private и прежние signed upload/download маршруты остались как неиспользуемая инфраструктура. Клиентский интерфейс на них не опирается; удалять bucket и маршруты стоит отдельной уборкой после проверки зависимостей.
 
-## Будущая интеграция уведомлений Pocu ID
+## Уведомления Pocu Market
 
-В Market уже есть таблица notifications, которую можно использовать как источник уведомлений. Отправка уведомлений в Pocu ID пока не включена. Позже можно добавить серверный защищённый канал доставки или outbox/event bridge: Market создаёт событие, интеграционный обработчик доставляет его в Pocu ID, а Pocu ID показывает уведомление пользователю. Секреты и service-role ключи не должны попадать в браузер. Это не блокирует первую публикацию.
+- [x] 20.12.2026 применена миграция `market_notifications_bridge` с четырьмя защищёнными RPC-функциями; таблицы, данные и RLS не менялись.
+- [x] RPC-права проверены: `anon` и `authenticated` не имеют EXECUTE, `service_role` имеет EXECUTE.
+- [x] Edge Function `market-api` развёрнута, revision 27, API version 20.
+- [x] GET `/v1/me/notifications` и POST `/v1/me/notifications/read` подключены; события заявки, смены статуса и публичного ответа команды создают уведомления; внутренние заметки исключены.
+- [x] Smoke test RPC для неизвестного subject вернул пустой список и 0 непрочитанных; отметка прочтения вернула 0 без изменения данных.
+- [ ] Проверить получение и отметку уведомлений в интерфейсе с действующей пользовательской Pocu ID-сессией, а также полный цикл события заказа/ответа.
 
-## Условия первой публикации
+Секреты и service-role ключи остаются только на сервере и не попадают в браузер.
+
+## Контрольные проверки опубликованного сайта и оставшиеся сценарии
 
 1. Использовать публичный репозиторий `pocubrand/pocu-market`. Callback уже зарегистрирован для `https://pocubrand.github.io/pocu-market/`; другое имя потребует обновить redirect URI в клиенте Pocu ID.
 2. GitHub Actions использует публичный client ID `pocu-market-prod` по умолчанию; переменная репозитория `POCU_MARKET_OIDC_CLIENT_ID` может переопределить его. Секрет в Supabase для client ID не требуется.
@@ -77,7 +84,7 @@
 
 ## Важные ограничения
 
-Frontend Pocu Market пока не публиковался. Интеграция Pocu ID обновлена и отправлена в репозиторий pocu-id; OIDC CORS расширен только для локального Market. Pocu Music не изменялся. Тариф Supabase не менялся. Публикация Market не выполнялась.
+Предыдущая версия Pocu Market уже опубликована на GitHub Pages. Текущий набор улучшений (UI, маршруты, устойчивость сессии и уведомления) пока не отправлен в GitHub; push будет после финальной проверки. Pocu Music не изменялся. Тариф Supabase не менялся.
 
 - [x] Ссылки, приложенные в форме при создании заказа, автоматически попадают в переписку заказа как первое сообщение клиента; администратору не нужно искать их среди ответов формы.
 
@@ -102,5 +109,5 @@ Frontend Pocu Market пока не публиковался. Интеграци�
 - [x] Для обеих приватных схем `anon` и `authenticated` не имеют USAGE; `service_role` имеет USAGE.
 - [x] Проверены все найденные публичные RPC `market_*` и `pocu_coins_*` с `SECURITY DEFINER`: `anon` и `authenticated` не имеют EXECUTE; `service_role` имеет EXECUTE. У всех проверенных функций задан фиксированный `search_path`.
 - [x] Supabase Issues: security/performance/health проверки завершены; единственное предупреждение уровня warning — выключена защита Auth от скомпрометированных паролей. Не включалась, поскольку это изменение настроек аутентификации Pocu ID и требует отдельного согласования.
-- [x] Последняя зарегистрированная remote migration: `20261219130658_pocu_coins_admin_adjustment_market_audit_bridge`. Более поздние правила начисления и API-интеграции присутствуют в текущей схеме, но отдельными migration records не представлены.
+- [x] Последняя зарегистрированная remote migration: `20261220025801_market_notifications_bridge`. Более ранние правила начисления и API-интеграции присутствуют в текущей схеме, но отдельными migration records не представлены.
 - [ ] Локальная воспроизводимая migration chain не готова: Supabase CLI отсутствует, каталог `supabase/migrations` отсутствует. CLI v3 содержит существенное изменение поведения — команды по умолчанию ориентированы на локальный стек и запрашивают подтверждение для hosted changes; устанавливать/использовать CLI нужно с явным выбором target и без `db push` на production.

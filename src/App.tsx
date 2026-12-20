@@ -3,10 +3,37 @@ import './App.css'
 import AccountWorkspace from './components/AccountWorkspace'
 import AdminWorkspace from './components/AdminWorkspace'
 import ServiceOrderForm from './components/ServiceOrderForm'
+import Icon from './components/Icon'
 import { marketApi, serviceCoverUrl, type PublicCatalogResponse } from './lib/api'
 import { beginPocuIdLogin, completePocuIdCallback, isPocuIdConfigured, restorePocuIdSession, logoutPocuId, type PocuSession } from './lib/pocuId'
 
 type View = 'home' | 'catalog' | 'account' | 'admin' | 'order'
+type AccountTab = 'overview' | 'orders' | 'coins' | 'notifications' | 'profile'
+const BASE_PATH = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL.replace(/\/$/, '')
+function restoreGithubPagesRoute() {
+  const redirected = new URLSearchParams(window.location.search).get('pocu-route')
+  if (redirected?.startsWith('/')) window.history.replaceState({}, document.title, BASE_PATH + redirected)
+}
+function readRoute(): { view: View; tab: AccountTab; serviceSlug?: string } {
+  const pathname = window.location.pathname.startsWith(BASE_PATH) ? window.location.pathname.slice(BASE_PATH.length) : window.location.pathname
+  const path = pathname.replace(/\/+$/, '') || '/'
+  const routes: Record<string, AccountTab> = {
+    '/dashboard': 'overview', '/dashboard/orders': 'orders', '/dashboard/coins': 'coins',
+    '/dashboard/notifications': 'notifications', '/dashboard/profile': 'profile',
+  }
+  if (path in routes) return { view: 'account', tab: routes[path] }
+  if (path === '/catalog') return { view: 'catalog', tab: 'overview' }
+  if (path === '/admin') return { view: 'admin', tab: 'overview' }
+  if (path.startsWith('/service/')) return { view: 'order', tab: 'overview', serviceSlug: decodeURIComponent(path.slice('/service/'.length)) }
+  return { view: 'home', tab: 'overview' }
+}
+function routePath(view: View, tab: AccountTab = 'overview', serviceSlug?: string) {
+  if (view === 'order' && serviceSlug) return BASE_PATH + '/service/' + encodeURIComponent(serviceSlug) + '/'
+  if (view === 'catalog') return BASE_PATH + '/catalog/'
+  if (view === 'admin') return BASE_PATH + '/admin/'
+  if (view === 'account') return BASE_PATH + (tab === 'overview' ? '/dashboard/' : '/dashboard/' + tab + '/')
+  return BASE_PATH + '/'
+}
 const currentYear = new Date().getFullYear()
 const benefits = [
   { number: '01', title: 'Понятный процесс', text: 'Все детали заказа, условия и этапы работы собраны в одном месте.' },
@@ -15,7 +42,11 @@ const benefits = [
 ]
 
 function App() {
-  const [view, setView] = useState<View>('home')
+  restoreGithubPagesRoute()
+  const initialRoute = readRoute()
+  const [view, setView] = useState<View>(initialRoute.view)
+  const [accountTab, setAccountTab] = useState<AccountTab>(initialRoute.tab)
+  const [routeServiceSlug, setRouteServiceSlug] = useState<string | null>(initialRoute.serviceSlug ?? null)
   const [session, setSession] = useState<PocuSession | null>(null)
   const [authError, setAuthError] = useState('')
   const authConfigured = isPocuIdConfigured()
@@ -26,9 +57,15 @@ function App() {
   const [adminAccess, setAdminAccess] = useState<{ subject: string; token: string; isAdmin: boolean } | null>(null)
 
   useEffect(() => {
+    const onPopState = () => { const route = readRoute(); setView(route.view); setAccountTab(route.tab); setRouteServiceSlug(route.serviceSlug ?? null) }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  useEffect(() => {
     let active = true
     completePocuIdCallback()
-      .then(async result => { if (!active) return; if (result) { setSession(result); setView('account') } else { setSession(await restorePocuIdSession()) } })
+      .then(async result => { if (!active) return; if (result) { setSession(result); setView('account'); setAccountTab('overview'); window.history.replaceState({}, document.title, routePath('account')) } else { setSession(await restorePocuIdSession()) } })
       .catch(error => { if (active) { setAuthError(error instanceof Error ? error.message : 'Ошибка авторизации Pocu ID'); setView('account') } })
     return () => { active = false }
   }, [])
@@ -52,8 +89,16 @@ function App() {
   }, [session])
 
   const isAdmin = Boolean(session && adminAccess?.subject === session.profile.sub && adminAccess.token === session.accessToken && adminAccess.isAdmin)
+  const serviceForOrder = routeServiceSlug ? catalog.services.find(service => service.slug === routeServiceSlug) ?? selectedService : selectedService
 
-  const go = (next: View) => { setView(next); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const go = (next: View, tab: AccountTab = 'overview', serviceSlug?: string) => {
+    setView(next)
+    if (next === 'account') setAccountTab(tab)
+    const slug = next === 'order' ? serviceSlug ?? selectedService?.slug ?? null : null
+    setRouteServiceSlug(slug)
+    window.history.pushState({}, '', routePath(next, tab, slug ?? undefined))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
   const login = async () => {
     setAuthError('')
     try { await beginPocuIdLogin() }
@@ -65,13 +110,13 @@ function App() {
     <main className="app-shell">
       <header className="topbar">
         <button className="brand" onClick={() => go('home')} aria-label="Pocu Market — главная">
-          <span className="brand-mark">p</span><span>pocu<span className="brand-light">market</span></span>
+          <img className="brand-logo" src={`${import.meta.env.BASE_URL}brand-logo.svg`} alt="" /><span>pocu<span className="brand-light">market</span></span>
         </button>
         <nav className="desktop-nav" aria-label="Основная навигация">
           <button className={view === 'home' ? 'nav-link active' : 'nav-link'} onClick={() => go('home')}>Главная</button>
           <button className={view === 'catalog' ? 'nav-link active' : 'nav-link'} onClick={() => go('catalog')}>Каталог</button>
           <button className={view === 'account' ? 'nav-link active' : 'nav-link'} onClick={() => go('account')}>Личный кабинет</button>
-          <a className="nav-link" href="#about" onClick={() => setView('home')}>О проекте</a>
+          <a className="nav-link" href="#about" onClick={() => go('home')}>О проекте</a>
         </nav>
         <button className="login-button" onClick={() => { go('account'); if (!session && authConfigured) void login() }}>
           <span>{session ? 'Аккаунт Pocu ID' : 'Войти с Pocu ID'}</span><span aria-hidden="true">↗</span>
@@ -93,13 +138,13 @@ function App() {
             </div>
             <div className="hero-art" aria-label="Абстрактная композиция Pocu Market">
               <div className="art-grid" /><div className="orbit orbit-one" /><div className="orbit orbit-two" />
-              <div className="glass-panel panel-back"><span>POCU / CREATIVE</span><i>✳</i></div>
+              <div className="glass-panel panel-back"><span>POCU / CREATIVE</span><i><Icon name="sparkles" size={78} strokeWidth={1.2} /></i></div>
               <div className="glass-panel panel-main">
                 <div className="panel-top"><span className="panel-dot" /> MARKET / 001</div>
                 <div className="monogram">p<span>.</span></div>
                 <div className="panel-bottom"><span>MADE FOR<br />WHAT'S NEXT</span><b>↗</b></div>
               </div>
-              <div className="floating-chip chip-top">DIGITAL SERVICES <span>✦</span></div>
+              <div className="floating-chip chip-top">DIGITAL SERVICES <Icon name="sparkles" size={13} /></div>
               <div className="floating-chip chip-bottom"><span className="chip-pulse" /> YOUR NEXT IDEA</div>
               <div className="art-glow" />
             </div>
@@ -113,10 +158,10 @@ function App() {
           <section className="section-block" id="categories">
             <div className="section-heading">
               <div><span className="section-kicker">02 / НАПРАВЛЕНИЯ</span><h2>Найдите своё<br /><em>направление.</em></h2></div>
-              <p>Категории и предложения появляются здесь по мере публикации. Мы не публикуем выдуманные услуги — только реальные предложения Pocu.</p>
+              <p>Выберите направление, чтобы найти подходящую услугу. Условия и детали каждого предложения собраны в его карточке.</p>
             </div>
             <div className="category-empty">
-              <div className="empty-symbol">✳</div>
+              <div className="empty-symbol"><Icon name="sparkles" size={25} /></div>
               <div><strong>Каталог формируется</strong><span>Скоро здесь появятся доступные направления и услуги.</span></div>
               <button onClick={() => go('catalog')} aria-label="Открыть каталог">↗</button>
             </div>
@@ -126,39 +171,44 @@ function App() {
             <div className="benefit-grid">{benefits.map(item => <article className="benefit-card" key={item.number}><span>{item.number}</span><div><h3>{item.title}</h3><p>{item.text}</p></div><b>↗</b></article>)}</div>
           </section>
           <section className="coins-banner">
-            <div className="coin-orb">✳</div><div><span className="section-kicker">POCU / REWARDS</span><h2>Больше, чем заказ.<br /><em>Больше возможностей.</em></h2><p>Pocu Coins — единая бонусная программа экосистемы Pocu. Баланс доступен в личном кабинете, а правила начисления настраиваются администрацией.</p></div><span className="coins-label">POCU<br />COINS</span>
+            <div className="coin-orb"><Icon name="coins" size={44} strokeWidth={1.25} /></div><div><span className="section-kicker">POCU / REWARDS</span><h2>Больше, чем заказ.<br /><em>Больше возможностей.</em></h2><p>Pocu Coins — единая бонусная программа экосистемы Pocu. Баланс доступен в личном кабинете, а правила начисления настраиваются администрацией.</p></div><span className="coins-label">POCU<br />COINS</span>
           </section>
           <section className="faq-section">
             <span className="section-kicker">04 / ВОПРОСЫ</span><h2>Есть вопросы?</h2>
-            <details><summary>Как оформить заказ?</summary><p>Выберите опубликованную услугу, заполните её параметры и отправьте заявку. Статус заказа и переписка с командой доступны в личном кабинете.</p></details>
-            <details><summary>Нужна ли отдельная регистрация?</summary><p>Нет. Вход осуществляется через Pocu ID — единый аккаунт экосистемы Pocu.</p></details>
-            <details><summary>Можно ли оплатить заказ Pocu Coins?</summary><p>Пока нет. Pocu Coins отображаются в личном кабинете и начисляются по активным бонусным правилам. Оплата заказов монетами появится после подключения checkout.</p></details>
+            <details><summary>Как оформить заказ?</summary><p>Откройте каталог, выберите услугу и заполните форму. После отправки заявка появится в личном кабинете.</p></details>
+            <details><summary>Нужна ли отдельная регистрация?</summary><p>Нет. Используйте Pocu ID — единый аккаунт для сервисов экосистемы Pocu.</p></details>
+            <details><summary>Где следить за статусом заказа?</summary><p>Все ваши заявки собраны в разделе «Мои заказы». Там же можно открыть переписку с командой и уточнить детали.</p></details>
+            <details><summary>Как передать материалы для работы?</summary><p>Если услуга предполагает исходные файлы, добавьте ссылку на облачное хранилище в соответствующее поле формы. Проверьте, что у команды есть доступ.</p></details>
+            <details><summary>Как начисляются Pocu Coins?</summary><p>Монеты начисляются по активным бонусным правилам. Баланс и историю операций можно посмотреть в личном кабинете.</p></details>
+            <details><summary>Можно ли оплатить заказ Pocu Coins?</summary><p>Пока нет. Сейчас Pocu Coins используются как бонусный баланс; возможность оплаты заказов монетами будет добавлена отдельно.</p></details>
           </section>
         </>
       ) : view === 'catalog' ? (
         <section className="catalog-view">
           <span className="section-kicker">POCU MARKET / КАТАЛОГ</span><h1>Выберите то,<br /><em>что вам нужно.</em></h1>
-          <p>Каталог пока готовится к запуску. Здесь будут опубликованы реальные услуги, их описание, стоимость и условия заказа.</p>
+          <p>Ознакомьтесь с доступными направлениями, описанием услуг, стоимостью и условиями оформления заказа.</p>
           {catalogLoading ? (
-            <div className="catalog-empty"><div className="empty-symbol">◌</div><strong>Загружаем каталог</strong><span>Получаем актуальные предложения Pocu Market.</span></div>
+            <div className="catalog-empty"><div className="empty-symbol"><Icon name="clock" size={25} /></div><strong>Загружаем каталог</strong><span>Получаем актуальные предложения Pocu Market.</span></div>
           ) : catalogError ? (
-            <div className="catalog-empty" role="alert"><div className="empty-symbol">!</div><strong>Не удалось загрузить каталог</strong><span>{catalogError}</span><button className="text-button" onClick={() => window.location.reload()}>Повторить ↻</button></div>
+            <div className="catalog-empty" role="alert"><div className="empty-symbol"><Icon name="shield" size={25} /></div><strong>Не удалось загрузить каталог</strong><span>{catalogError}</span><button className="text-button" onClick={() => window.location.reload()}>Повторить <Icon name="refresh" size={14} /></button></div>
           ) : catalog.services.length ? (
-            <div className="service-grid">{catalog.services.map(service => <article className="service-card" key={service.id}>{service.coverPath && <img className="service-card-cover" src={serviceCoverUrl(service.coverPath)} alt={service.title} loading="lazy" />}<span className="section-kicker">{catalog.categories.find(category => category.id === service.categoryId)?.title || 'POCU MARKET'}</span><h2>{service.title}</h2><p>{service.summary || service.description}</p><div className="service-card-bottom"><strong>{service.priceFromMinor === null ? 'По запросу' : service.priceFromMinor === 0 ? 'Бесплатно' : new Intl.NumberFormat('ru-RU', { style: 'currency', currency: service.currency }).format(service.priceFromMinor / 100)}</strong><span>{service.estimatedDays ? `От ${service.estimatedDays} дн.` : 'Срок уточняется'}</span></div><button className="text-button" onClick={() => { setSelectedService(service); go('order') }}>Оформить заявку ↗</button></article>)}</div>
+            <div className="service-grid">{catalog.services.map(service => <article className="service-card" key={service.id}>{service.coverPath && <img className="service-card-cover" src={serviceCoverUrl(service.coverPath)} alt={service.title} loading="lazy" />}<span className="section-kicker">{catalog.categories.find(category => category.id === service.categoryId)?.title || 'POCU MARKET'}</span><h2>{service.title}</h2><p>{service.summary || service.description}</p><div className="service-card-bottom"><strong>{service.priceFromMinor === null ? 'По запросу' : service.priceFromMinor === 0 ? 'Бесплатно' : new Intl.NumberFormat('ru-RU', { style: 'currency', currency: service.currency }).format(service.priceFromMinor / 100)}</strong><span>{service.estimatedDays ? `От ${service.estimatedDays} дн.` : 'Срок уточняется'}</span></div><button className="text-button" onClick={() => { setSelectedService(service); go('order', 'overview', service.slug) }}>Оформить заявку ↗</button></article>)}</div>
           ) : (
-            <div className="catalog-empty"><div className="empty-symbol">✳</div><strong>Пока нет опубликованных услуг</strong><span>Загляните позже — каталог будет пополняться через Pocu Market.</span><button className="text-button" onClick={() => go('home')}>← На главную</button></div>
+            <div className="catalog-empty"><div className="empty-symbol"><Icon name="sparkles" size={25} /></div><strong>Сейчас нет доступных услуг</strong><span>Новые предложения появятся здесь.</span><button className="text-button" onClick={() => go('home')}>← На главную</button></div>
           )}
 </section>
-      ) : view === 'order' && selectedService ? (
-        <ServiceOrderForm service={selectedService} session={session} onLogin={() => void login()} onBack={() => go('catalog')} />
+      ) : view === 'order' && serviceForOrder ? (
+        <ServiceOrderForm service={serviceForOrder} session={session} onLogin={() => void login()} onBack={() => go('catalog')} />
+      ) : view === 'order' ? (
+        <section className="catalog-view"><div className="catalog-empty"><div className="empty-symbol"><Icon name={catalogLoading ? 'clock' : 'file'} size={25} /></div><strong>{catalogLoading ? 'Загружаем услугу' : 'Услуга не найдена'}</strong><span>{catalogLoading ? 'Подождите, пока загрузятся данные каталога.' : 'Возможно, услуга была снята с публикации или адрес изменился.'}</span><button className="text-button" onClick={() => go('catalog')}>Вернуться в каталог</button></div></section>
       ) : view === 'admin' && isAdmin ? (
         <AdminWorkspace onHome={() => go('home')} session={session!} />
       ) : (
-        <AccountWorkspace onHome={() => go('home')} session={session} onLogin={() => void login()} onLogout={logout} authError={authError} authConfigured={authConfigured} isAdmin={isAdmin} onAdmin={() => { if (isAdmin) go('admin') }} />
+        <AccountWorkspace initialActive={accountTab} onTabChange={tab => go('account', tab)} onHome={() => go('home')} session={session} onLogin={() => void login()} onLogout={logout} authError={authError} authConfigured={authConfigured} isAdmin={isAdmin} onAdmin={() => { if (isAdmin) go('admin') }} />
       )}
       <footer className="footer">
-        <button className="brand footer-brand" onClick={() => go('home')}><span className="brand-mark">p</span><span>pocu<span className="brand-light">market</span></span></button>
-        <span>Часть экосистемы Pocu</span><span>© {currentYear} POCU</span>
+        <button className="brand footer-brand" onClick={() => go('home')}><img className="brand-logo" src={`${import.meta.env.BASE_URL}brand-logo.svg`} alt="" /><span>pocu<span className="brand-light">market</span></span></button>
+        <span>Часть экосистемы Pocu</span><span>© {currentYear} Pocu Market</span>
       </footer>
     </main>
   )

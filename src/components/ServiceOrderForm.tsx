@@ -3,6 +3,7 @@ import { marketApi, MarketApiError } from '../lib/api'
 import type { OrderAnswerValue } from '../lib/api'
 import type { MarketService, ServiceField } from '../types/market'
 import type { PocuSession } from '../lib/pocuId'
+import Icon from './Icon'
 
 type Props = { service: MarketService; session: PocuSession | null; onLogin: () => void; onBack: () => void }
 type Answers = Record<string, OrderAnswerValue>
@@ -83,11 +84,11 @@ export default function ServiceOrderForm({ service, session, onLogin, onBack }: 
     <div className="order-form-layout">
       <form className="service-order-form" onSubmit={submit}>
         <div className="order-form-service"><span className="section-kicker">ВЫБРАННАЯ УСЛУГА</span><h2>{service.title}</h2><p>{service.summary || service.description}</p><strong>{service.priceFromMinor === null ? 'Стоимость уточняется' : service.priceFromMinor === 0 ? 'Бесплатно' : new Intl.NumberFormat('ru-RU', { style: 'currency', currency: service.currency }).format(service.priceFromMinor / 100)}</strong></div>
-        {service.fields.length > 0 ? <div className="order-form-fields">{service.fields.map(renderField)}</div> : <div className="workspace-notice"><span>✳</span><div><strong>Дополнительные параметры не требуются</strong><p>Можно отправить заявку сразу.</p></div></div>}
+        {service.fields.length > 0 ? <div className="order-form-fields">{service.fields.map(renderField)}</div> : <div className="workspace-notice"><span><Icon name="sparkles" size={17} /></span><div><strong>Дополнительные параметры не требуются</strong><p>Можно отправить заявку сразу.</p></div></div>}
         <div className="order-form-field"><label htmlFor="customer-note">Комментарий к заказу</label><textarea id="customer-note" value={customerNote} maxLength={4000} onChange={event => { setCustomerNote(event.target.value); setIdempotencyKey(crypto.randomUUID()) }} placeholder="Дополнительные детали, пожелания или контекст задачи…" /></div>
-        {!session && <div className="workspace-notice"><span>◈</span><div><strong>Для отправки заявки нужен Pocu ID</strong><p>Войдите в единую учётную запись Pocu. Данные формы сохранятся только после отправки.</p><button type="button" className="subtle-action" onClick={onLogin}>Войти с помощью Pocu ID ↗</button></div></div>}
-        {error && <div className="admin-access-warning" role="alert"><span>!</span><div><strong>Не удалось отправить заявку</strong><p>{error}</p></div></div>}
-        {success && <div className="workspace-notice"><span>✓</span><div><strong>{success}</strong><p>Заявка сохранена на сервере и появится в разделе «Мои заказы».</p></div></div>}
+        {!session && <div className="workspace-notice"><span><Icon name="user" size={17} /></span><div><strong>Для отправки заявки нужен Pocu ID</strong><p>Войдите в единую учётную запись Pocu. Данные формы сохранятся только после отправки.</p><button type="button" className="subtle-action" onClick={onLogin}>Войти с помощью Pocu ID ↗</button></div></div>}
+        {error && <div className="admin-access-warning" role="alert"><span><Icon name="shield" size={17} /></span><div><strong>Не удалось отправить заявку</strong><p>{error}</p></div></div>}
+        {success && <div className="workspace-notice"><span><Icon name="check" size={17} /></span><div><strong>{success}</strong><p>Заявка сохранена на сервере и появится в разделе «Мои заказы».</p></div></div>}
         <button className="primary-button order-submit-button" type="submit" disabled={!session || submitting || Boolean(success)}>{submitting ? 'Отправляем…' : success ? 'Заявка отправлена ✓' : 'Отправить заявку ↗'}</button>
       </form>
       <aside className="order-form-aside"><span className="section-kicker">ВАЖНО</span><h3>Как это работает</h3><ol><li>Вы отправляете заявку с описанием задачи.</li><li>Команда Pocu Market проверяет детали и условия.</li><li>Статус заказа появится в личном кабинете.</li></ol><p>Стоимость и сроки подтверждаются по условиям выбранной услуги. Материалы передаются по HTTPS-ссылкам на облачные хранилища; проверьте, что у команды есть доступ.</p></aside>

@@ -24,6 +24,15 @@ export interface OrderMessage {
   createdAt: string
   editedAt: string | null
 }
+export interface MarketNotification {
+  id: string
+  type: string
+  title: string
+  body: string
+  targetPath: string | null
+  readAt: string | null
+  createdAt: string
+}
 export interface PocuCoinsEntry {
   id: string
   amount: number
@@ -333,6 +342,14 @@ export const marketApi = {
     return request<{ message: OrderMessage }>('/v1/' + scope + '/orders/' + orderId + '/messages', {
       accessToken, method: 'POST', body: JSON.stringify({ body, isInternal }),
     })
+  },
+  getMyNotifications(options: ApiRequestOptions) {
+    if (!options.accessToken) throw new MarketApiError(401, 'AUTH_REQUIRED', 'Войдите через Pocu ID, чтобы посмотреть уведомления.')
+    return request<{ notifications: MarketNotification[]; unreadCount: number }>('/v1/me/notifications', { ...options, method: 'GET' })
+  },
+  markMyNotificationsRead(ids: string[] | null, accessToken: string) {
+    if (!accessToken) throw new MarketApiError(401, 'AUTH_REQUIRED', 'Войдите через Pocu ID.')
+    return request<{ updated: number }>('/v1/me/notifications/read', { accessToken, method: 'POST', body: JSON.stringify({ ids }) })
   },
   getMyCoins(options: ApiRequestOptions) {
     if (!options.accessToken) throw new MarketApiError(401, 'AUTH_REQUIRED', '\u0412\u043e\u0439\u0434\u0438\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 Pocu ID, \u0447\u0442\u043e\u0431\u044b \u043f\u043e\u0441\u043c\u043e\u0442\u0440\u0435\u0442\u044c \u0431\u0430\u043b\u0430\u043d\u0441 Pocu Coins.')

@@ -5,18 +5,19 @@ import OrderConversation from './OrderConversation'
 import AdminCoinsWorkspace from './AdminCoinsWorkspace'
 import AdminCoinsRulesWorkspace from './AdminCoinsRulesWorkspace'
 import AdminCoinsClientsWorkspace from './AdminCoinsClientsWorkspace'
+import Icon, { type IconName } from './Icon'
 
 type Tab = 'overview' | 'orders' | 'catalog' | 'customers' | 'coins' | 'coinRules' | 'coinClients' | 'analytics' | 'audit'
-const tabs: { id: Tab; label: string; icon: string }[] = [
-  { id: 'overview', label: 'Обзор', icon: '⌂' },
-  { id: 'orders', label: 'Заказы', icon: '▤' },
-  { id: 'catalog', label: 'Услуги и каталог', icon: '▦' },
-  { id: 'customers', label: 'Клиенты', icon: '◎' },
-  { id: 'coins', label: 'Pocu Coins', icon: '✳' },
-  { id: 'coinRules', label: 'Бонусные правила', icon: '✧' },
-  { id: 'coinClients', label: 'API-интеграции', icon: '⌘' },
-  { id: 'analytics', label: 'Аналитика', icon: '▥' },
-  { id: 'audit', label: 'Журнал действий', icon: '◷' },
+const tabs: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'overview', label: 'Обзор', icon: 'home' },
+  { id: 'orders', label: 'Заказы', icon: 'orders' },
+  { id: 'catalog', label: 'Услуги и каталог', icon: 'grid' },
+  { id: 'customers', label: 'Клиенты', icon: 'user' },
+  { id: 'coins', label: 'Pocu Coins', icon: 'coins' },
+  { id: 'coinRules', label: 'Бонусные правила', icon: 'sparkles' },
+  { id: 'coinClients', label: 'API-интеграции', icon: 'file' },
+  { id: 'analytics', label: 'Аналитика', icon: 'chart' },
+  { id: 'audit', label: 'Журнал действий', icon: 'clock' },
 ]
 const money = (minor: number, currency: string) => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: currency.trim() || 'EUR' }).format(minor / 100)
 const date = (value: string) => new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
@@ -203,7 +204,7 @@ export default function AdminWorkspace({ onHome, session }: { onHome: () => void
         <div className="admin-order-meta"><span className={`order-status status-${order.status}`}>{statusLabel[order.status] || order.status}</span><strong>{money(order.priceMinor, order.currency)}</strong><small>{date(order.createdAt)}</small>{nextStatuses[order.status]?.length ? <select className="admin-order-status-select" aria-label="Изменить статус заказа" value="" disabled={updatingOrderId === order.id} onChange={event => { if (event.target.value) void changeOrderStatus(order.id, event.target.value) }}><option value="">{updatingOrderId === order.id ? 'Сохраняем…' : 'Изменить статус'}</option>{nextStatuses[order.status].map(status => <option key={status} value={status}>{statusLabel[status]}</option>)}</select> : null}</div>
       </article><button className="subtle-action conversation-toggle" onClick={() => setConversationOrderId(current => current === order.id ? null : order.id)}>{conversationOrderId === order.id ? '\u0421\u043a\u0440\u044b\u0442\u044c \u043f\u0435\u0440\u0435\u043f\u0438\u0441\u043a\u0443 \u2191' : '\u041f\u0435\u0440\u0435\u043f\u0438\u0441\u043a\u0430 \u0438 \u0444\u0430\u0439\u043b\u044b \u2197'}</button>{conversationOrderId === order.id && <OrderConversation orderId={order.id} accessToken={session.accessToken} isAdmin />} </div>
     ))}</div>
-  ) : <div className="catalog-empty"><div className="empty-symbol">✓</div><strong>Заказов пока нет</strong><span>Когда появятся первые заявки, они отобразятся здесь.</span></div>
+  ) : <div className="catalog-empty"><div className="empty-symbol"><Icon name="check" size={24} /></div><strong>Заказов пока нет</strong><span>Когда появятся первые заявки, они отобразятся здесь.</span></div>
 
   const renderCustomers = (items: AdminCustomer[]) => items.length ? (
     <div className="admin-data-list">{items.map(customer => (
@@ -228,7 +229,7 @@ export default function AdminWorkspace({ onHome, session }: { onHome: () => void
     if (categoryForm) return (
       <div className="workspace-detail">
         <div className="workspace-title-row"><div><span className="section-kicker">CATALOG / CATEGORY</span><h2>{editingCategoryId ? '\u0420\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435 \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438' : '\u041d\u043e\u0432\u0430\u044f \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044f'}</h2><p>{'\u041a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438 \u0433\u0440\u0443\u043f\u043f\u0438\u0440\u0443\u044e\u0442 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u043d\u043d\u044b\u0435 \u0443\u0441\u043b\u0443\u0433\u0438 \u0432 \u043a\u0430\u0442\u0430\u043b\u043e\u0433\u0435.'}</p></div><button className="workspace-back" onClick={() => setCategoryForm(null)}>{'\u2190 \u041a \u0441\u043f\u0438\u0441\u043a\u0443'}</button></div>
-        {catalogError && <div className="admin-access-warning" role="alert"><span>!</span><div><strong>{'\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044e'}</strong><p>{catalogError}</p></div></div>}
+        {catalogError && <div className="admin-access-warning" role="alert"><span><Icon name="shield" size={17} /></span><div><strong>{'\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044e'}</strong><p>{catalogError}</p></div></div>}
         <div className="service-editor-grid">
           <div className="order-form-field"><label>{'\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435'}</label><input value={categoryForm.title} maxLength={80} onChange={event => updateCategoryForm({ title: event.target.value })} /></div>
           <div className="order-form-field"><label>Slug</label><input value={categoryForm.slug} maxLength={64} onChange={event => updateCategoryForm({ slug: event.target.value.toLowerCase().replace(/\s+/g,'-') })} placeholder="design" /></div>
@@ -243,7 +244,7 @@ export default function AdminWorkspace({ onHome, session }: { onHome: () => void
     if (serviceForm) return (
       <div className="workspace-detail">
         <div className="workspace-title-row"><div><span className="section-kicker">CATALOG / EDITOR</span><h2>{editingServiceId ? 'Редактирование услуги' : 'Новая услуга'}</h2><p>Сначала сохраните услугу как черновик. Публикация сразу откроет её клиентам.</p></div><button className="workspace-back" onClick={() => setServiceForm(null)}>← К списку</button></div>
-        {catalogError && <div className="admin-access-warning" role="alert"><span>!</span><div><strong>Не удалось сохранить услугу</strong><p>{catalogError}</p></div></div>}
+        {catalogError && <div className="admin-access-warning" role="alert"><span><Icon name="shield" size={17} /></span><div><strong>Не удалось сохранить услугу</strong><p>{catalogError}</p></div></div>}
         <div className="service-editor-grid">
           <div className="order-form-field"><label>Название</label><input value={serviceForm.title} maxLength={120} onChange={event => updateServiceForm({ title: event.target.value })} /></div>
           <div className="order-form-field"><label>Slug</label><input value={serviceForm.slug} maxLength={120} onChange={event => updateServiceForm({ slug: event.target.value.toLowerCase().replace(/\s+/g, '-') })} placeholder="my-service" /></div>
@@ -275,8 +276,8 @@ export default function AdminWorkspace({ onHome, session }: { onHome: () => void
     )
     return <div className="workspace-detail">
       <div className="workspace-title-row"><div><span className="section-kicker">CATALOG / SERVICES</span><h2>Управление каталогом</h2><p>{catalog.services.length} услуг · {catalog.categories.length} категорий</p></div><button className="primary-button" onClick={startNewService}>＋ Новая услуга</button></div>
-      {catalogSuccess && <div className="workspace-notice"><span>✓</span><div><strong>{catalogSuccess}</strong></div></div>}
-      {catalogError && <div className="admin-access-warning" role="alert"><span>!</span><div><strong>Ошибка каталога</strong><p>{catalogError}</p></div></div>}
+      {catalogSuccess && <div className="workspace-notice"><span><Icon name="check" size={17} /></span><div><strong>{catalogSuccess}</strong></div></div>}
+      {catalogError && <div className="admin-access-warning" role="alert"><span><Icon name="shield" size={17} /></span><div><strong>Ошибка каталога</strong><p>{catalogError}</p></div></div>}
       <div className="workspace-title-row catalog-subheading"><div><span className="section-kicker">CATALOG / GROUPS</span><h3>{'\u041a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438'}</h3></div><button className="workspace-back" onClick={startNewCategory}>{'\u002b \u041d\u043e\u0432\u0430\u044f \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044f'}</button></div>
       {catalog.categories.length ? <div className="admin-orders-list">{catalog.categories.map(category => <article className="admin-order-row" key={category.id}><div className="admin-order-main"><strong>{category.title}</strong><span>{category.slug}</span><small>{category.isVisible ? '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442\u0441\u044f \u0432 \u043a\u0430\u0442\u0430\u043b\u043e\u0433\u0435' : '\u0421\u043a\u0440\u044b\u0442\u0430'}</small></div><div className="admin-order-meta"><button className="workspace-back" onClick={() => startEditCategory(category)}>{'\u0420\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c'}</button></div></article>)}</div> : <div className="catalog-empty"><strong>{'\u041a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0439 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442'}</strong><span>{'\u0421\u043e\u0437\u0434\u0430\u0439\u0442\u0435 \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044e, \u0447\u0442\u043e\u0431\u044b \u0441\u0433\u0440\u0443\u043f\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0443\u0441\u043b\u0443\u0433\u0438.'}</span></div>}
       <div className="workspace-title-row catalog-subheading"><div><span className="section-kicker">CATALOG / SERVICES</span><h3>{'\u0423\u0441\u043b\u0443\u0433\u0438'}</h3></div><button className="primary-button" onClick={startNewService}>{'\u002b \u041d\u043e\u0432\u0430\u044f \u0443\u0441\u043b\u0443\u0433\u0430'}</button></div>
@@ -290,21 +291,21 @@ export default function AdminWorkspace({ onHome, session }: { onHome: () => void
         <div><span className="section-kicker">POCU MARKET / ADMIN WORKSPACE</span><h1>Панель управления<span>.</span></h1><p>Центр управления сервисами Pocu Market.</p></div>
         <div className="workspace-heading-actions"><button className="workspace-back" onClick={() => { setLoading(true); setError(''); setRefresh(value => value + 1) }}>↻ Обновить</button><button className="workspace-back" onClick={onHome}>← На главную</button></div>
       </div>
-      <div className="admin-access-warning admin-access-confirmed"><span>✓</span><div><strong>Доступ администратора подтверждён</strong><p>Все данные загружаются через серверные маршруты с повторной проверкой роли.</p></div></div>
-      {error && <div className="admin-access-warning" role="alert"><span>!</span><div><strong>Не удалось загрузить данные</strong><p>{error}</p></div></div>}
-      {actionError && <div className="admin-access-warning" role="alert"><span>!</span><div><strong>Не удалось изменить заказ</strong><p>{actionError}</p></div></div>}
+      <div className="admin-access-warning admin-access-confirmed"><span><Icon name="check" size={17} /></span><div><strong>Доступ администратора подтверждён</strong><p>Все данные загружаются через серверные маршруты с повторной проверкой роли.</p></div></div>
+      {error && <div className="admin-access-warning" role="alert"><span><Icon name="shield" size={17} /></span><div><strong>Не удалось загрузить данные</strong><p>{error}</p></div></div>}
+      {actionError && <div className="admin-access-warning" role="alert"><span><Icon name="shield" size={17} /></span><div><strong>Не удалось изменить заказ</strong><p>{actionError}</p></div></div>}
       <div className="workspace-layout">
-        <aside className="workspace-sidebar"><span className="sidebar-caption">УПРАВЛЕНИЕ</span>{tabs.map(t => <button key={t.id} className={active === t.id ? 'workspace-nav active' : 'workspace-nav'} onClick={() => setActive(t.id)}><span>{t.icon}</span>{t.label}</button>)}<div className="sidebar-connection"><i />Доступ администратора</div></aside>
+        <aside className="workspace-sidebar"><span className="sidebar-caption">УПРАВЛЕНИЕ</span>{tabs.map(t => <button key={t.id} className={active === t.id ? 'workspace-nav active' : 'workspace-nav'} onClick={() => setActive(t.id)}><span><Icon name={t.icon} size={17} /></span>{t.label}</button>)}<div className="sidebar-connection"><i />Доступ администратора</div></aside>
         <div className="workspace-content">
           {active === 'overview' ? <>
-            <div className="workspace-title-row"><div><span className="section-kicker">ОБЩАЯ СВОДКА</span><h2>Рабочее пространство</h2><p>Актуальные показатели из базы Pocu Market.</p></div><span className="workspace-placeholder-avatar">P</span></div>
+            <div className="workspace-title-row"><div><span className="section-kicker">ОБЩАЯ СВОДКА</span><h2>Рабочее пространство</h2><p>Ключевые показатели площадки и текущая активность.</p></div><span className="workspace-placeholder-avatar">P</span></div>
             <div className="admin-metric-grid">
               {[
                 ['Клиенты', overview?.customers],
                 ['Всего заказов', overview?.orders],
                 ['Активные заказы', overview?.activeOrders],
                 ['Опубликованные услуги', overview?.publishedServices],
-              ].map(([label, value]) => <article key={String(label)}><span>{label}</span><strong>{loading ? '…' : Number(value ?? 0).toLocaleString('ru-RU')}</strong><small>{loading ? 'Загрузка данных' : 'Данные сервера'}</small></article>)}
+              ].map(([label, value]) => <article key={String(label)}><span>{label}</span><strong>{loading ? '…' : Number(value ?? 0).toLocaleString('ru-RU')}</strong><small>{loading ? 'Обновляем показатели' : 'Актуальные данные'}</small></article>)}
             </div>
             <div className="admin-overview-grid">
               <article><span className="section-kicker">ПОСЛЕДНИЕ ЗАЯВКИ</span><h3>Новые заказы</h3><p>Последние заявки, поступившие в систему.</p>{overview?.recentOrders?.length ? overview.recentOrders.map(order => <div className="admin-recent-order" key={order.id}><strong>№ {order.orderNumber}</strong><span>{order.serviceTitle}</span><small>{order.customerName} · {date(order.createdAt)}</small></div>) : <p>{loading ? 'Загружаем…' : 'Новых заказов пока нет.'}</p>}<button className="subtle-action" onClick={() => setActive('orders')}>Все заказы →</button></article>

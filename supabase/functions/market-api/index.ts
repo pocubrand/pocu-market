@@ -66,6 +66,18 @@ async function customer(sub: string, token: string) {
   return data as string;
 }
 
+async function createCustomerNotification(customerId: string, type: string, title: string, body: string, dedupeKey: string, targetPath = "/dashboard/orders/") {
+  const { error } = await db.rpc("market_create_customer_notification_v1", {
+    p_customer_id: customerId, p_type: type, p_title: title, p_body: body,
+    p_target_path: targetPath, p_dedupe_key: dedupeKey,
+  });
+  if (error) throw error;
+}
+async function getOrderNotificationContext(orderId: string): Promise<{ customerId: string; orderNumber: string; status: string } | null> {
+  const { data, error } = await db.rpc("market_notification_order_context_v1", { p_order_id: orderId });
+  if (error) throw error;
+  return data ?? null;
+}
 async function isAdminIdentity(subject: string, token: string) {
   const identity = await fetch("https://tpkirrvhojtukzldalvj.supabase.co/functions/v1/pocu-id-oidc/userinfo", {
     headers: { Authorization: "Bearer " + token, Accept: "application/json" },
@@ -85,7 +97,7 @@ Deno.serve(async (req: Request) => {
   const route = (parts[0] === "market-api" ? parts.slice(1) : parts).join("/");
   try {
     if (req.method === "GET" && route === "health") {
-      return json({ ok: true, service: "pocu-market-api", version: 19 }, 200, o);
+      return json({ ok: true, service: "pocu-market-api", version: 20 }, 200, o);
     }
     if (req.method === "GET" && route === "v1/catalog") {
       const { data, error } = await db.rpc("market_catalog_v1");
@@ -208,6 +220,11 @@ Deno.serve(async (req: Request) => {
         if (error.message === "INVALID_ORDER_STATUS") return err(400, "INVALID_ORDER_STATUS", "\u041d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u044b\u0439 \u0441\u0442\u0430\u0442\u0443\u0441.", o);
         throw error;
       }
+      const notificationContext = await getOrderNotificationContext(orderId);
+      if (notificationContext) {
+        const statusNames: Record<string, string> = { accepted: "принят", waiting_for_customer: "ожидает уточнения", in_progress: "в работе", completed: "завершён", cancelled: "отменён" };
+        await createCustomerNotification(notificationContext.customerId, "order_status", "Изменился статус заказа №" + notificationContext.orderNumber, "Заказ " + (statusNames[nextStatus] ?? nextStatus) + ".", "order-status:" + orderId + ":" + nextStatus + ":" + String(data?.updatedAt ?? ""));
+      }
       return json({ order: data }, 200, o);
     }
     if (req.method === "GET" && (route === "v1/admin/overview" || route === "v1/admin/orders")) {
@@ -251,6 +268,10 @@ Deno.serve(async (req: Request) => {
         if (error.message === "ORDER_NOT_AVAILABLE") return err(404, "ORDER_NOT_AVAILABLE", "\u0417\u0430\u043a\u0430\u0437 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d \u0438\u043b\u0438 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d.", o);
         if (error.message === "INVALID_MESSAGE_BODY") return err(400, "INVALID_MESSAGE_BODY", "\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0442\u0435\u043a\u0441\u0442 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u044f.", o);
         throw error;
+      }
+      if (isAdminRoute && !isInternal && data?.id) {
+        const notificationContext = await getOrderNotificationContext(orderId);
+        if (notificationContext) await createCustomerNotification(notificationContext.customerId, "message", "Новое сообщение по заказу №" + notificationContext.orderNumber, "Команда Pocu Market ответила в переписке по вашему заказу.", "order-message:" + data.id);
       }
       return json({ message: data }, 201, o);
     }
@@ -436,10 +457,35 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       return json({ orders: data ?? [] }, 200, o);
     }
+    if (req.method === "GET" && route === "v1/me/notifications") {
+      const a = await auth(req);
+      if (!a) return err(401, "AUTH_REQUIRED", "Войдите через Pocu ID.", o);
+      await customer(a.sub, a.token);
+      const { data, error } = await db.rpc("market_customer_notifications_v1", { p_pocu_subject: a.sub });
+      if (error) throw error;
+      return json(data ?? { notifications: [], unreadCount: 0 }, 200, o);
+    }
+    if (req.method === "POST" && route === "v1/me/notifications/read") {
+      const a = await auth(req);
+      if (!a) return err(401, "AUTH_REQUIRED", "Войдите через Pocu ID.", o);
+      await customer(a.sub, a.token);
+      let body: unknown;
+      try { body = await req.json(); } catch { return err(400, "INVALID_JSON", "Invalid request body.", o); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return err(400, "INVALID_BODY", "An object is required.", o);
+      const ids = (body as Record<string, unknown>).ids;
+      if (ids !== null && ids !== undefined && (!Array.isArray(ids) || ids.length > 100 || ids.some(id => typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))) {
+        return err(400, "INVALID_NOTIFICATION_IDS", "Provide up to 100 valid notification IDs, or null to mark all as read.", o);
+      }
+      const { data, error } = await db.rpc("market_customer_notifications_mark_read_v1", {
+        p_pocu_subject: a.sub, p_notification_ids: Array.isArray(ids) ? ids : null,
+      });
+      if (error) throw error;
+      return json({ updated: Number(data ?? 0) }, 200, o);
+    }
     if (req.method === "POST" && route === "v1/orders") {
       const a = await auth(req);
       if (!a) return err(401, "AUTH_REQUIRED", "\u0412\u043e\u0439\u0434\u0438\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 Pocu ID.", o);
-      await customer(a.sub, a.token);
+      const customerId = await customer(a.sub, a.token);
       const idempotencyKey = req.headers.get("idempotency-key") ?? "";
       let body: unknown;
       try { body = await req.json(); } catch { return err(400, "INVALID_JSON", "\u041d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u043e\u0435 \u0442\u0435\u043b\u043e \u0437\u0430\u043f\u0440\u043e\u0441\u0430.", o); }
@@ -467,6 +513,7 @@ Deno.serve(async (req: Request) => {
         if (m.startsWith("REQUIRED_") || m.startsWith("INVALID_") || m.startsWith("FIELD_") || m.startsWith("NUMBER_") || m.startsWith("UNKNOWN_") || m.startsWith("FILE_UPLOAD_") || m.startsWith("UNSUPPORTED_") || m === "ANSWERS_MUST_BE_OBJECT" || m === "CUSTOMER_NOTE_TOO_LONG") return err(400, "ORDER_VALIDATION_FAILED", "\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0437\u0430\u043f\u043e\u043b\u043d\u0435\u043d\u0438\u0435 \u0444\u043e\u0440\u043c\u044b \u0437\u0430\u043a\u0430\u0437\u0430.", o);
         throw error;
       }
+      await createCustomerNotification(customerId, "order_created", "Заявка №" + data.publicNumber + " отправлена", "Мы получили вашу заявку и скоро вернёмся с обновлением.", "order-created:" + data.id);
       return json({ order: data }, 201, o);
     }
     return err(404, "NOT_FOUND", "\u041c\u0430\u0440\u0448\u0440\u0443\u0442 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d.", o);

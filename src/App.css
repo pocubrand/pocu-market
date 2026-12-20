@@ -444,3 +444,39 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
   .service-card { padding: 18px; gap: 10px; }
   .service-card h2 { font-size: 20px; }
 }
+
+/* Pocu Market refinement: clean chrome, visible brand and full-width FAQ. */
+.brand-logo{display:block;width:34px;height:34px;flex:0 0 34px;object-fit:contain;border-radius:10px}
+.footer-brand .brand-logo{width:28px;height:28px;flex-basis:28px}
+.faq-section{width:100%;max-width:none;margin-inline:0}
+.faq-section details{width:100%}
+.faq-section summary{font-size:14px;padding-block:4px}
+.faq-section details p{max-width:980px;font-size:13px}
+@media(max-width:560px){
+  .topbar{height:88px;min-height:88px;gap:12px}
+  .brand{font-size:18px;gap:9px;letter-spacing:-.7px}
+  .brand-logo{width:34px;height:34px;flex-basis:34px}
+  .login-button{font-size:11px;padding:12px 13px;gap:9px}
+  .faq-section{padding-bottom:72px}
+  .faq-section summary{font-size:14px;line-height:1.5}
+  .faq-section details p{font-size:13px}
+}
+
+/* Notification center */
+.notifications-detail{display:grid;gap:18px}
+.notifications-detail>.workspace-title-row{align-items:center;margin-bottom:6px}
+.notifications-detail .workspace-title-row>div{display:grid;gap:7px}
+.notifications-detail .workspace-title-row h2{margin:4px 0 0}
+.notifications-detail .workspace-title-row p{margin:0}
+.notification-list{display:grid;gap:10px}
+.notification-card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:14px;padding:18px 20px;border-radius:16px;background:rgba(255,255,255,.035);transition:background .2s}
+.notification-card.unread{background:rgba(173,143,215,.09);box-shadow:inset 2px 0 #b89bdc}
+.notification-card-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:rgba(186,155,226,.12);color:#d5c2ee}
+.notification-card-content{min-width:0;display:grid;gap:8px}
+.notification-card-heading{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.notification-card-heading strong{color:#f0edf4;font-size:14px}
+.notification-unread-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#c4a4ef;box-shadow:0 0 12px #b58df9}
+.notification-card-content p{margin:0;color:#aaa3b1;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.notification-card-content time{color:#7f7987;font-size:11px}
+.notification-card-content .subtle-action{justify-self:start;display:inline-flex;align-items:center;gap:7px}
+@media(max-width:620px){.notification-card{padding:15px;grid-template-columns:34px minmax(0,1fr);gap:11px}.notification-card-icon{width:34px;height:34px}.notifications-detail>.workspace-title-row{align-items:flex-start;flex-direction:column}.notifications-detail>.workspace-title-row>button{align-self:flex-start}}

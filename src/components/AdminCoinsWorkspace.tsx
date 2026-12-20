@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { marketApi, type AdminCustomer, type PocuCoinsWallet } from '../lib/api'
+import Icon from './Icon'
 
 type Props = { customers: AdminCustomer[]; accessToken: string }
 
@@ -122,7 +123,7 @@ export default function AdminCoinsWorkspace({ customers, accessToken }: Props) {
             <div className="customer-order-meta"><span>{entry.sourceProduct}</span><span>{formatDate(entry.createdAt)}</span></div>
             <small>{entry.description || entry.sourceReference || 'Операция в ledger'} · Баланс после: {formatCoins(entry.balanceAfter)}</small>
           </article>)}</div>
-          : <div className="workspace-notice"><span>✳</span><div><strong>{wallet?.hasAccount ? 'Операций пока нет' : 'Кошелёк ещё не создан'}</strong><p>{wallet?.hasAccount ? 'Все операции по этому кошельку появятся здесь.' : 'Кошелёк будет создан автоматически при первом начислении.'}</p></div></div>}
+          : <div className="workspace-notice"><span><Icon name="coins" size={17} /></span><div><strong>{wallet?.hasAccount ? 'Операций пока нет' : 'Кошелёк ещё не создан'}</strong><p>{wallet?.hasAccount ? 'Все операции по этому кошельку появятся здесь.' : 'Кошелёк будет создан автоматически при первом начислении.'}</p></div></div>}
       </>}
     </div>
   )

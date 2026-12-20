@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs><linearGradient id="pocu-mark" x1="12" y1="8" x2="82" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#f2edf8"/><stop offset="1" stop-color="#9a83b9"/></linearGradient></defs>
+  <rect x="3" y="3" width="90" height="90" rx="26" fill="#17131e"/>
+  <path d="M27 72V25h22c14 0 23 8 23 21S63 67 49 67H39v5H27Zm12-16h10c7 0 11-3 11-10s-4-10-11-10H39v20Z" fill="url(#pocu-mark)"/>
+  <circle cx="72" cy="72" r="5" fill="#c6a9ef"/>
+</svg>

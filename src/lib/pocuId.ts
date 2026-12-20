@@ -52,14 +52,16 @@ async function verifyJwt(token: string, expectedAudience: string, nonce?: string
 }
 export function getStoredSession(): PocuSession | null {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY)
+    const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY)
     if (!raw) return null
     const session = JSON.parse(raw) as PocuSession
-    if (!session.accessToken || session.expiresAt <= Date.now()) { sessionStorage.removeItem(SESSION_KEY); return null }
+    if (!session.accessToken || session.expiresAt <= Date.now()) { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); return null }
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+    sessionStorage.removeItem(SESSION_KEY)
     return session
-  } catch { sessionStorage.removeItem(SESSION_KEY); return null }
+  } catch { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); return null }
 }
-export function logoutPocuId() { sessionStorage.removeItem(SESSION_KEY) }
+export function logoutPocuId() { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY) }
 export async function beginPocuIdLogin() {
   const { clientId, redirectUri, oidcUrl } = config()
   if (!clientId || !redirectUri) throw new Error('Интеграция Pocu ID ещё не настроена: ожидаются VITE_POCU_ID_CLIENT_ID и VITE_POCU_ID_REDIRECT_URI.')
@@ -98,7 +100,7 @@ export async function completePocuIdCallback(): Promise<PocuSession | null> {
   const profile = await userResponse.json() as PocuProfile
   if (profile.sub !== idClaims.sub) throw new Error('Профиль Pocu ID не прошёл проверку.')
   const session: PocuSession = { accessToken: tokens.access_token, idToken: tokens.id_token, expiresAt: Date.now() + Math.max(60, tokens.expires_in ?? 3600) * 1000, profile }
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session))
   return session
 }
 
@@ -121,7 +123,7 @@ export async function restorePocuIdSession(): Promise<PocuSession | null> {
     const profile = await response.json() as PocuProfile
     if (profile.sub !== stored.profile.sub) throw new Error('Profile subject mismatch')
     const refreshed = { ...stored, profile }
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(refreshed))
+    localStorage.setItem(SESSION_KEY, JSON.stringify(refreshed))
     return refreshed
   } catch {
     logoutPocuId()
