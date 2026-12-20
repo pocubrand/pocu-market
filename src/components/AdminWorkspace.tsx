@@ -151,6 +151,14 @@ export default function AdminWorkspace({ onHome, session }: { onHome: () => void
   const updateCategoryForm = (patch: Partial<AdminCategoryInput>) => setCategoryForm(current => current ? { ...current, ...patch } : current)
   const saveCategory = async () => {
     if (!categoryForm) return
+    if (!categoryForm.title.trim()) {
+      setCatalogError('Укажите название категории.')
+      return
+    }
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(categoryForm.slug)) {
+      setCatalogError('Slug категории должен содержать только латинские буквы, цифры и дефисы.')
+      return
+    }
     setSavingCategory(true)
     setCatalogError('')
     setCatalogSuccess('')
@@ -186,6 +194,36 @@ export default function AdminWorkspace({ onHome, session }: { onHome: () => void
 
   const saveService = async () => {
     if (!serviceForm) return
+    if (!serviceForm.title.trim()) {
+      setCatalogError('Укажите название услуги.')
+      return
+    }
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(serviceForm.slug)) {
+      setCatalogError('Slug услуги должен содержать только латинские буквы, цифры и дефисы.')
+      return
+    }
+    if (!/^[A-Z]{3}$/.test(serviceForm.currency.trim())) {
+      setCatalogError('Укажите трёхбуквенный код валюты, например EUR или RUB.')
+      return
+    }
+    if (serviceForm.pricingType !== 'quote' && serviceForm.pricingType !== 'free' && (serviceForm.priceMinor === null || !Number.isSafeInteger(serviceForm.priceMinor) || serviceForm.priceMinor < 0)) {
+      setCatalogError('Цена должна быть целым неотрицательным числом в минорных единицах.')
+      return
+    }
+    if (!Number.isSafeInteger(serviceForm.sortOrder) || serviceForm.sortOrder < 0 || (serviceForm.estimatedDeliveryHours !== null && (!Number.isSafeInteger(serviceForm.estimatedDeliveryHours) || serviceForm.estimatedDeliveryHours < 0))) {
+      setCatalogError('Порядок сортировки и срок выполнения должны быть целыми неотрицательными числами.')
+      return
+    }
+    const fieldKeys = serviceForm.fields.map(field => field.key.trim())
+    if (serviceForm.fields.some((field, index) => !/^[a-z][a-z0-9_]*$/.test(field.key.trim()) || !field.label.trim() || fieldKeys.indexOf(fieldKeys[index]) !== index)) {
+      setCatalogError('Проверьте поля формы: у каждого должно быть название и уникальный ключ латиницей (например, project_link).')
+      return
+    }
+    const invalidOptionsField = serviceForm.fields.find(field => ['select', 'multiselect'].includes(field.type) && (!field.options.length || new Set(field.options.map(option => (typeof option === 'string' ? option : option.value).trim().toLocaleLowerCase('ru-RU')).filter(Boolean)).size !== field.options.length))
+    if (invalidOptionsField) {
+      setCatalogError('Для каждого списка добавьте непустые и неповторяющиеся варианты.')
+      return
+    }
     setSavingService(true)
     setCatalogError('')
     setCatalogSuccess('')
