@@ -480,3 +480,28 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
 .notification-card-content time{color:#7f7987;font-size:11px}
 .notification-card-content .subtle-action{justify-self:start;display:inline-flex;align-items:center;gap:7px}
 @media(max-width:620px){.notification-card{padding:15px;grid-template-columns:34px minmax(0,1fr);gap:11px}.notification-card-icon{width:34px;height:34px}.notifications-detail>.workspace-title-row{align-items:flex-start;flex-direction:column}.notifications-detail>.workspace-title-row>button{align-self:flex-start}}
+
+
+/* Account workspace: let detail sections use the full right-hand panel. */
+.workspace-content{min-width:0}
+.workspace-detail,
+.workspace-detail.orders-detail,
+.workspace-detail.coins-detail,
+.workspace-detail.notifications-detail{
+  width:100%;
+  max-width:none;
+  min-width:0;
+  box-sizing:border-box;
+}
+.workspace-detail>p{max-width:760px}
+.workspace-detail .customer-order-list,
+.workspace-detail .notification-list,
+.workspace-detail .coins-balance-card,
+.workspace-detail .account-summary-grid{
+  width:100%;
+  min-width:0;
+}
+.customer-order-card{min-width:0}
+@media(max-width:600px){
+  .workspace-detail{padding:16px 0}
+}
