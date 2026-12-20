@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon from './Icon'
 import { marketApi, MarketApiError, type OrderMessage } from '../lib/api'
 
 type Props = { orderId: string; accessToken: string; isAdmin?: boolean }
@@ -33,6 +34,7 @@ export default function OrderConversation({ orderId, accessToken, isAdmin = fals
   const [draft, setDraft] = useState('')
   const [isInternal, setIsInternal] = useState(false)
   const [sending, setSending] = useState(false)
+  const [retryVersion, setRetryVersion] = useState(0)
   const current = state?.key === requestKey ? state : null
   const messages = current?.messages ?? []
   const loading = !current || current.loading
@@ -53,7 +55,7 @@ export default function OrderConversation({ orderId, accessToken, isAdmin = fals
         })
       })
     return () => { alive = false }
-  }, [orderId, accessToken, isAdmin, requestKey])
+  }, [orderId, accessToken, isAdmin, requestKey, retryVersion])
 
   const send = async () => {
     const body = draft.trim()
@@ -86,9 +88,9 @@ export default function OrderConversation({ orderId, accessToken, isAdmin = fals
         <p><MessageBody value={message.body} /></p>
       </article>)}</div>
       : !error ? <p className="conversation-muted">Сообщений пока нет. Здесь можно обсудить заказ и обменяться ссылками на материалы.</p> : null}
-    {error && <p className="conversation-error" role="alert">{error}</p>}
-    <textarea value={draft} maxLength={5000} rows={3} disabled={loading || sending} onChange={event => setDraft(event.target.value)} placeholder="Сообщение или HTTPS-ссылка на файл в облаке…" />
-    {isAdmin && <label className="conversation-internal-toggle"><input type="checkbox" checked={isInternal} disabled={loading || sending} onChange={event => setIsInternal(event.target.checked)} /> Только внутренняя заметка (клиент её не увидит)</label>}
-    <div className="conversation-actions"><small>{draft.length}/5000</small><button className="primary-button" type="button" disabled={loading || !draft.trim() || sending} onClick={() => void send()}>{sending ? 'Отправляем…' : 'Отправить сообщение ↗'}</button></div>
+    {error && <div className="conversation-error" role="alert"><span>{error}</span><button type="button" className="subtle-action" onClick={() => setRetryVersion(value => value + 1)}>Повторить загрузку <Icon name="refresh" size={14} /></button></div>}
+    <textarea value={draft} maxLength={5000} rows={3} disabled={loading || sending || Boolean(error)} onChange={event => setDraft(event.target.value)} placeholder="Сообщение или HTTPS-ссылка на файл в облаке…" />
+    {isAdmin && <label className="conversation-internal-toggle"><input type="checkbox" checked={isInternal} disabled={loading || sending || Boolean(error)} onChange={event => setIsInternal(event.target.checked)} /> Только внутренняя заметка (клиент её не увидит)</label>}
+    <div className="conversation-actions"><small>{draft.length}/5000</small><button className="primary-button" type="button" disabled={loading || Boolean(error) || !draft.trim() || sending} onClick={() => void send()}>{sending ? 'Отправляем…' : 'Отправить сообщение <Icon name="arrow-up-right" size={15} />'}</button></div>
   </section>
 }

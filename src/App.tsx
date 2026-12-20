@@ -54,6 +54,8 @@ function App() {
   const [catalog, setCatalog] = useState<PublicCatalogResponse>({ categories: [], services: [] })
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState('')
+  const [catalogQuery, setCatalogQuery] = useState('')
+  const [activeCategoryId, setActiveCategoryId] = useState('all')
   const [adminAccess, setAdminAccess] = useState<{ subject: string; token: string; isAdmin: boolean } | null>(null)
 
   useEffect(() => {
@@ -90,6 +92,12 @@ function App() {
 
   const isAdmin = Boolean(session && adminAccess?.subject === session.profile.sub && adminAccess.token === session.accessToken && adminAccess.isAdmin)
   const serviceForOrder = routeServiceSlug ? catalog.services.find(service => service.slug === routeServiceSlug) ?? selectedService : selectedService
+  const normalizedCatalogQuery = catalogQuery.trim().toLocaleLowerCase('ru-RU')
+  const filteredServices = catalog.services.filter(service => {
+    const matchesCategory = activeCategoryId === 'all' || service.categoryId === activeCategoryId
+    const haystack = `${service.title} ${service.summary} ${service.description}`.toLocaleLowerCase('ru-RU')
+    return matchesCategory && (!normalizedCatalogQuery || haystack.includes(normalizedCatalogQuery))
+  })
 
   const go = (next: View, tab: AccountTab = 'overview', serviceSlug?: string) => {
     setView(next)
@@ -119,7 +127,7 @@ function App() {
           <a className="nav-link" href="#about" onClick={() => go('home')}>О проекте</a>
         </nav>
         <button className="login-button" onClick={() => { go('account'); if (!session && authConfigured) void login() }}>
-          <span>{session ? 'Аккаунт Pocu ID' : 'Войти с Pocu ID'}</span><span aria-hidden="true">↗</span>
+          <span>{session ? 'Аккаунт Pocu ID' : 'Войти с Pocu ID'}</span><Icon name="arrow-up-right" size={15} />
         </button>
       </header>
 
@@ -131,8 +139,8 @@ function App() {
               <h1>Идеи заслуживают<br /><span>сильной реализации.</span></h1>
               <p className="hero-description">Pocu Market — пространство цифровых и творческих услуг. Выберите направление, расскажите о своей задаче и следите за результатом в одном месте.</p>
               <div className="hero-actions">
-                <button className="primary-button" onClick={() => go('catalog')}>Исследовать услуги <span>↗</span></button>
-                <a className="text-button" href="#about">Узнать о проекте <span>↓</span></a>
+                <button className="primary-button" onClick={() => go('catalog')}>Исследовать услуги <Icon name="arrow-up-right" size={16} /></button>
+                <a className="text-button" href="#about">Узнать о проекте <Icon name="arrow-down" size={15} /></a>
               </div>
               <div className="hero-footnote"><span className="tiny-orbit" /> Единое пространство. Персональный подход.</div>
             </div>
@@ -142,7 +150,7 @@ function App() {
               <div className="glass-panel panel-main">
                 <div className="panel-top"><span className="panel-dot" /> MARKET / 001</div>
                 <div className="monogram">p<span>.</span></div>
-                <div className="panel-bottom"><span>MADE FOR<br />WHAT'S NEXT</span><b>↗</b></div>
+                <div className="panel-bottom"><span>MADE FOR<br />WHAT'S NEXT</span><b><Icon name="arrow-up-right" size={20} /></b></div>
               </div>
               <div className="floating-chip chip-top">DIGITAL SERVICES <Icon name="sparkles" size={13} /></div>
               <div className="floating-chip chip-bottom"><span className="chip-pulse" /> YOUR NEXT IDEA</div>
@@ -163,12 +171,12 @@ function App() {
             <div className="category-empty">
               <div className="empty-symbol"><Icon name="sparkles" size={25} /></div>
               <div><strong>Каталог формируется</strong><span>Скоро здесь появятся доступные направления и услуги.</span></div>
-              <button onClick={() => go('catalog')} aria-label="Открыть каталог">↗</button>
+              <button onClick={() => go('catalog')} aria-label="Открыть каталог"><Icon name="arrow-up-right" size={19} /></button>
             </div>
           </section>
           <section className="benefits-section">
             <div className="section-heading compact"><div><span className="section-kicker">03 / ПРИНЦИПЫ POCU</span><h2>Сервис, в котором<br /><em>всё на своих местах.</em></h2></div></div>
-            <div className="benefit-grid">{benefits.map(item => <article className="benefit-card" key={item.number}><span>{item.number}</span><div><h3>{item.title}</h3><p>{item.text}</p></div><b>↗</b></article>)}</div>
+            <div className="benefit-grid">{benefits.map(item => <article className="benefit-card" key={item.number}><span>{item.number}</span><div><h3>{item.title}</h3><p>{item.text}</p></div><b><Icon name="arrow-up-right" size={18} /></b></article>)}</div>
           </section>
           <section className="coins-banner">
             <div className="coin-orb"><Icon name="coins" size={44} strokeWidth={1.25} /></div><div><span className="section-kicker">POCU / REWARDS</span><h2>Больше, чем заказ.<br /><em>Больше возможностей.</em></h2><p>Pocu Coins — единая бонусная программа экосистемы Pocu. Баланс доступен в личном кабинете, а правила начисления настраиваются администрацией.</p></div><span className="coins-label">POCU<br />COINS</span>
@@ -192,9 +200,25 @@ function App() {
           ) : catalogError ? (
             <div className="catalog-empty" role="alert"><div className="empty-symbol"><Icon name="shield" size={25} /></div><strong>Не удалось загрузить каталог</strong><span>{catalogError}</span><button className="text-button" onClick={() => window.location.reload()}>Повторить <Icon name="refresh" size={14} /></button></div>
           ) : catalog.services.length ? (
-            <div className="service-grid">{catalog.services.map(service => <article className="service-card" key={service.id}>{service.coverPath && <img className="service-card-cover" src={serviceCoverUrl(service.coverPath)} alt={service.title} loading="lazy" />}<span className="section-kicker">{catalog.categories.find(category => category.id === service.categoryId)?.title || 'POCU MARKET'}</span><h2>{service.title}</h2><p>{service.summary || service.description}</p><div className="service-card-bottom"><strong>{service.priceFromMinor === null ? 'По запросу' : service.priceFromMinor === 0 ? 'Бесплатно' : new Intl.NumberFormat('ru-RU', { style: 'currency', currency: service.currency }).format(service.priceFromMinor / 100)}</strong><span>{service.estimatedDays ? `От ${service.estimatedDays} дн.` : 'Срок уточняется'}</span></div><button className="text-button" onClick={() => { setSelectedService(service); go('order', 'overview', service.slug) }}>Оформить заявку ↗</button></article>)}</div>
+            <>
+              <div className="catalog-tools">
+                <label className="catalog-search"><Icon name="search" size={17} /><input type="search" value={catalogQuery} onChange={event => setCatalogQuery(event.target.value)} placeholder="Поиск услуг и направлений…" aria-label="Поиск услуг" /></label>
+                <div className="catalog-filter-row" aria-label="Фильтр по категориям">
+                  <button className={activeCategoryId === 'all' ? 'catalog-filter active' : 'catalog-filter'} onClick={() => setActiveCategoryId('all')}>Все услуги <span>{catalog.services.length}</span></button>
+                  {catalog.categories.filter(category => catalog.services.some(service => service.categoryId === category.id)).map(category => (
+                    <button key={category.id} className={activeCategoryId === category.id ? 'catalog-filter active' : 'catalog-filter'} onClick={() => setActiveCategoryId(category.id)}>{category.title}<span>{catalog.services.filter(service => service.categoryId === category.id).length}</span></button>
+                  ))}
+                </div>
+                <div className="catalog-results-count">Найдено услуг: <strong>{filteredServices.length}</strong></div>
+              </div>
+              {filteredServices.length ? (
+                <div className="service-grid">{filteredServices.map(service => <article className="service-card" key={service.id}><div className="service-card-visual">{service.coverPath ? <img className="service-card-cover" src={serviceCoverUrl(service.coverPath)} alt={`Обложка услуги «${service.title}»`} loading="lazy" /> : <div className="service-card-placeholder" aria-hidden="true"><span>POCU</span><b><Icon name="sparkles" size={20} /></b><small>MARKET / SERVICE</small></div>}</div><span className="section-kicker">{catalog.categories.find(category => category.id === service.categoryId)?.title || 'POCU MARKET'}</span><h2>{service.title}</h2><p>{service.summary || service.description}</p><div className="service-card-bottom"><strong>{service.priceFromMinor === null ? 'По запросу' : service.priceFromMinor === 0 ? 'Бесплатно' : new Intl.NumberFormat('ru-RU', { style: 'currency', currency: service.currency }).format(service.priceFromMinor / 100)}</strong><span>{service.estimatedDays ? `От ${service.estimatedDays} дн.` : 'Срок уточняется'}</span></div><button className="text-button" onClick={() => { setSelectedService(service); go('order', 'overview', service.slug) }}>Подробнее и заказать <Icon name="arrow-up-right" size={15} /></button></article>)}</div>
+              ) : (
+                <div className="catalog-empty catalog-no-results"><div className="empty-symbol"><Icon name="grid" size={25} /></div><strong>Ничего не найдено</strong><span>Измените запрос или выберите другую категорию.</span><button className="text-button" onClick={() => { setCatalogQuery(''); setActiveCategoryId('all') }}>Сбросить фильтры</button></div>
+              )}
+            </>
           ) : (
-            <div className="catalog-empty"><div className="empty-symbol"><Icon name="sparkles" size={25} /></div><strong>Сейчас нет доступных услуг</strong><span>Новые предложения появятся здесь.</span><button className="text-button" onClick={() => go('home')}>← На главную</button></div>
+            <div className="catalog-empty"><div className="empty-symbol"><Icon name="sparkles" size={25} /></div><strong>Сейчас нет доступных услуг</strong><span>Новые предложения появятся здесь.</span><button className="text-button" onClick={() => go('home')}><Icon name="arrow-left" size={15} /> На главную</button></div>
           )}
 </section>
       ) : view === 'order' && serviceForOrder ? (

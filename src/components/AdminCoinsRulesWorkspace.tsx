@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon from './Icon'
 import { marketApi, type PocuCoinsRule } from '../lib/api'
 
 type RuleForm = {
@@ -76,11 +77,11 @@ export default function AdminCoinsRulesWorkspace({ accessToken }: { accessToken:
     <div className="workspace-detail coins-admin-workspace">
       <div className="workspace-title-row">
         <div><span className="section-kicker">POCU ECOSYSTEM / REWARD AUTOMATION</span><h2>Бонусные правила</h2><p>Автоматическое начисление Pocu Coins по событиям продуктов экосистемы.</p></div>
-        <button className="workspace-back" onClick={load} disabled={loading}>↻ Обновить</button>
+        <button className="workspace-back" onClick={load} disabled={loading}><Icon name="refresh" size={14} /> Обновить</button>
       </div>
       <div className="coins-rule-info"><strong>Событие: заказ завершён</strong><p>Когда заказ Pocu Market впервые переводится в статус «Завершён», активные правила начисляют бонус выбранному клиенту. Повторный запрос не создаёт повторное начисление. Правила можно ограничить по времени и временно отключать.</p></div>
       {error && <div className="admin-access-warning" role="alert"><span>!</span><div><strong>Не удалось выполнить действие</strong><p>{error}</p></div></div>}
-      {success && <div className="workspace-notice"><span>✓</span><div><strong>{success}</strong></div></div>}
+      {success && <div className="workspace-notice"><span><Icon name="check" size={17} /></span><div><strong>{success}</strong></div></div>}
       <div className="coins-admin-adjust">
         <div className="workspace-title-row"><div><span className="section-kicker">RULE CONFIGURATION</span><h3>{editingKey ? 'Редактировать правило' : 'Новое правило'}</h3></div></div>
         <div className="coins-admin-form-grid">

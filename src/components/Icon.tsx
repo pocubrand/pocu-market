@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react'
 
-export type IconName = 'home' | 'grid' | 'orders' | 'coins' | 'bell' | 'user' | 'arrow-up-right' | 'sparkles' | 'check' | 'clock' | 'file' | 'shield' | 'chevron-right' | 'plus' | 'refresh' | 'logout' | 'chart'
+export type IconName = 'home' | 'grid' | 'orders' | 'coins' | 'bell' | 'user' | 'arrow-up-right' | 'sparkles' | 'check' | 'clock' | 'file' | 'shield' | 'chevron-right' | 'plus' | 'refresh' | 'logout' | 'chart' | 'arrow-down' | 'arrow-left' | 'arrow-right' | 'search'
 
 const paths: Record<IconName, string> = {
   home: 'M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9 21v-7h6v7',
@@ -20,6 +20,10 @@ const paths: Record<IconName, string> = {
   refresh: 'M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2',
   logout: 'M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6',
   chart: 'M3 3v18h18M7 14l4-4 4 3 6-7M17 6h4v4',
+  'arrow-down': 'M12 5v14m-7-7 7 7 7-7',
+  'arrow-left': 'M19 12H5m7 7-7-7 7-7',
+  'arrow-right': 'M5 12h14m-7-7 7 7-7 7',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM17 17l4 4',
 }
 
 export default function Icon({ name, size = 18, strokeWidth = 1.7, ...props }: SVGProps<SVGSVGElement> & { name: IconName; size?: number; strokeWidth?: number }) {

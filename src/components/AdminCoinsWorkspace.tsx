@@ -88,7 +88,7 @@ export default function AdminCoinsWorkspace({ customers, accessToken }: Props) {
     <div className="workspace-detail coins-admin-workspace">
       <div className="workspace-title-row">
         <div><span className="section-kicker">POCU ECOSYSTEM / LEDGER CONTROL</span><h2>Управление Pocu Coins</h2><p>Ручные начисления и списания с обязательной причиной и записью в аудит.</p></div>
-        <button className="workspace-back" onClick={() => { setError(''); setWalletError(''); setLoading(true); setRefresh(value => value + 1) }} disabled={loading}>↻ Обновить</button>
+        <button className="workspace-back" onClick={() => { setError(''); setWalletError(''); setLoading(true); setRefresh(value => value + 1) }} disabled={loading}><Icon name="refresh" size={14} /> Обновить</button>
       </div>
       {!customers.length ? <div className="catalog-empty"><strong>Пока нет клиентов</strong><span>Клиенты появятся после первого входа в Pocu Market.</span></div> : <>
         <label className="coins-admin-field">
@@ -105,7 +105,7 @@ export default function AdminCoinsWorkspace({ customers, accessToken }: Props) {
         </div>}
         {walletError && <div className="admin-access-warning" role="alert"><span>!</span><div><strong>Не удалось загрузить кошелёк</strong><p>{walletError}</p></div></div>}
         {error && <div className="admin-access-warning" role="alert"><span>!</span><div><strong>Операция не выполнена</strong><p>{error}</p></div></div>}
-        {success && <div className="workspace-notice"><span>✓</span><div><strong>{success}</strong></div></div>}
+        {success && <div className="workspace-notice"><span><Icon name="check" size={17} /></span><div><strong>{success}</strong></div></div>}
         <div className="coins-admin-adjust">
           <div className="workspace-title-row"><div><span className="section-kicker">MANUAL ADJUSTMENT</span><h3>Изменить баланс</h3></div></div>
           <div className="coins-admin-form-grid">

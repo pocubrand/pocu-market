@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon from './Icon'
 import { marketApi, type PocuCoinsProductClient } from '../lib/api'
 
 const dateLabel = (value: string | null) => value
@@ -80,11 +81,11 @@ export default function AdminCoinsClientsWorkspace({ accessToken }: { accessToke
     <div className="workspace-detail coins-admin-workspace">
       <div className="workspace-title-row">
         <div><span className="section-kicker">POCU ECOSYSTEM / SERVER INTEGRATIONS</span><h2>API-интеграции Pocu Coins</h2><p>Управление серверным доступом продуктов экосистемы к бонусным событиям.</p></div>
-        <button className="workspace-back" onClick={load} disabled={loading || saving}>↻ Обновить</button>
+        <button className="workspace-back" onClick={load} disabled={loading || saving}><Icon name="refresh" size={14} /> Обновить</button>
       </div>
       <div className="coins-rule-info"><strong>Только серверный доступ</strong><p>Ключ нельзя помещать во frontend, публичный репозиторий или VITE-переменные. Храните его только в серверных secrets подключённого продукта. База хранит SHA-256 хеш, а полный ключ показывается только при создании или перевыпуске.</p></div>
       {error && <div className="admin-access-warning" role="alert"><span>!</span><div><strong>Операция не выполнена</strong><p>{error}</p></div></div>}
-      {notice && <div className="workspace-notice"><span>✓</span><div><strong>{notice}</strong></div></div>}
+      {notice && <div className="workspace-notice"><span><Icon name="check" size={17} /></span><div><strong>{notice}</strong></div></div>}
       {issuedKey && <div className="coins-issued-key"><div><strong>Новый API-ключ</strong><p>Скопируйте его сейчас. После закрытия этого блока восстановить исходное значение будет невозможно.</p></div><code>{issuedKey}</code><div className="workspace-heading-actions"><button className="workspace-back" onClick={() => void copyKey()}>Копировать ключ</button><button className="workspace-back" onClick={() => setIssuedKey('')}>Скрыть</button></div></div>}
       <div className="coins-admin-adjust">
         <div className="workspace-title-row"><div><span className="section-kicker">REGISTER PRODUCT</span><h3>Подключить продукт</h3></div></div>

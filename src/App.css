@@ -478,7 +478,7 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
 .notification-unread-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#c4a4ef;box-shadow:0 0 12px #b58df9}
 .notification-card-content p{margin:0;color:#aaa3b1;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
 .notification-card-content time{color:#7f7987;font-size:11px}
-.notification-card-content .subtle-action{justify-self:start;display:inline-flex;align-items:center;gap:7px}
+.notification-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.notification-card-content .subtle-action{justify-self:start;display:inline-flex;align-items:center;gap:7px}
 @media(max-width:620px){.notification-card{padding:15px;grid-template-columns:34px minmax(0,1fr);gap:11px}.notification-card-icon{width:34px;height:34px}.notifications-detail>.workspace-title-row{align-items:flex-start;flex-direction:column}.notifications-detail>.workspace-title-row>button{align-self:flex-start}}
 
 
@@ -505,3 +505,52 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
 @media(max-width:600px){
   .workspace-detail{padding:16px 0}
 }
+
+
+/* Catalog discovery controls */
+.catalog-tools{display:grid;gap:18px;margin-top:42px;padding:22px;border:1px solid #ffffff16;border-radius:16px;background:linear-gradient(120deg,#ffffff08,#ffffff02)}
+.catalog-search{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;border:1px solid #ffffff20;border-radius:11px;background:#0d0c11;color:#b9a2d8}
+.catalog-search:focus-within{border-color:#b9a2d8;box-shadow:0 0 0 3px #b9a2d81c}
+.catalog-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f2f6;font:inherit;font-size:15px}
+.catalog-search input::placeholder{color:#77717f}
+.catalog-search kbd{color:#77717f;font-size:17px}
+.catalog-filter-row{display:flex;gap:9px;overflow-x:auto;padding:2px 0 5px;scrollbar-width:thin;scrollbar-color:#51465f transparent}
+.catalog-filter{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;padding:10px 13px;border:1px solid #ffffff18!important;border-radius:999px;background:#ffffff06;color:#bcb6c5;font-size:12px;transition:background .2s,border-color .2s,color .2s}
+.catalog-filter span{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#ffffff0c;color:#92899c;font-size:10px}
+.catalog-filter:hover,.catalog-filter.active{border-color:#b9a2d866!important;background:#b9a2d81a;color:#f1eafa}
+.catalog-filter.active span{background:#b9a2d82b;color:#e4d3f7}
+.catalog-results-count{color:#8e8797;font-size:12px}.catalog-results-count strong{color:#e9e2f0;font-weight:650}
+.catalog-no-results{margin-top:22px}
+.service-card-visual{width:100%;aspect-ratio:1.55/1;overflow:hidden;border-radius:12px;background:#17151c}
+.service-card-cover{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;border-radius:0;margin:0;transition:transform .35s ease}
+.service-card:hover .service-card-cover{transform:scale(1.035)}
+.service-card-placeholder{position:relative;display:grid;place-items:center;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 45%,#554468 0,#292331 42%,#17151c 100%);color:#e8dff2}
+.service-card-placeholder::before,.service-card-placeholder::after{content:"";position:absolute;width:72%;aspect-ratio:1;border:1px solid #ffffff20;border-radius:50%}
+.service-card-placeholder::after{width:48%;border-color:#c5a8e044}
+.service-card-placeholder span{font-size:clamp(28px,3vw,42px);font-weight:750;letter-spacing:.18em}
+.service-card-placeholder b{position:absolute;top:12%;right:15%;color:#c6a9e8;font-size:20px;font-weight:400}
+.service-card-placeholder small{position:absolute;bottom:13%;font-size:9px;letter-spacing:.22em;color:#a89bb8}
+.order-form-cover{display:block;width:100%;max-height:280px;aspect-ratio:16/7;object-fit:cover;border-radius:14px;margin-bottom:20px;background:#17151c}
+.order-service-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px;padding-top:17px;border-top:1px solid #ffffff12}
+.order-service-facts>div{display:grid;gap:6px;min-width:0}
+.order-service-facts small{color:#9991a2;font-size:11px}
+.order-service-facts strong{color:#eee8f5;font-size:15px;overflow-wrap:anywhere}
+@media(max-width:560px){.catalog-tools{padding:14px;gap:14px;margin-top:28px}.catalog-search{min-height:48px;padding-inline:12px}.catalog-search input{font-size:14px}.catalog-filter{font-size:11px;padding:9px 11px}.catalog-results-count{font-size:11px}.service-card-visual{aspect-ratio:16/9}.order-form-cover{aspect-ratio:16/9}.order-service-facts{gap:9px}.order-service-facts strong{font-size:14px}}
+
+
+/* Conversation loading errors include a clear retry action. */
+.conversation-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 0; color: #e5a5a5; font-size: 12px; line-height: 1.5; }
+.conversation-error .subtle-action { color: #d7c6e8; }
+
+/* Compact, accessible search controls for admin lists. */
+.admin-list-search{display:flex;align-items:center;gap:11px;min-height:48px;margin:20px 0 8px;padding:0 14px;border:1px solid #ffffff1c;border-radius:12px;background:rgba(0,0,0,.18);color:#b9a2d8}
+.admin-list-search:focus-within{border-color:#b9a2d8a8;box-shadow:0 0 0 3px #b9a2d81c}
+.admin-list-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f2f6;font:inherit;font-size:14px}
+.admin-search-glyph{font-size:23px;line-height:1;color:#b9a2d8;transform:rotate(-20deg)}
+.admin-list-search input::placeholder{color:#827b8a}
+.admin-list-search button{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border:0;border-radius:8px;background:#ffffff0b;color:#c9c0d2;font-size:20px}
+.admin-list-search button:hover{background:#ffffff16;color:#fff}
+.admin-list-search:focus-within input:focus-visible{outline:0}
+.admin-list-count{margin:0 0 10px;color:#928a9b;font-size:11px}
+.account-order-search{margin-top:22px}
+@media(max-width:600px){.admin-list-search{min-height:46px;padding-inline:12px}.admin-list-search input{font-size:16px}}
