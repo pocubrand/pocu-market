@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import AccountWorkspace from './components/AccountWorkspace'
 import AdminWorkspace from './components/AdminWorkspace'
@@ -35,6 +35,10 @@ function routePath(view: View, tab: AccountTab = 'overview', serviceSlug?: strin
   return BASE_PATH + '/'
 }
 const currentYear = new Date().getFullYear()
+const formatServiceCount = (count: number) => {
+  const plural = new Intl.PluralRules('ru').select(count)
+  return `${count} ${plural === 'one' ? 'услуга' : plural === 'few' ? 'услуги' : 'услуг'}`
+}
 const benefits = [
   { number: '01', title: 'Понятный процесс', text: 'Все детали заказа, условия и этапы работы собраны в одном месте.' },
   { number: '02', title: 'Прозрачность', text: 'Стоимость и сроки будут указаны в карточке каждой опубликованной услуги.' },
@@ -57,9 +61,77 @@ function App() {
   const [catalogQuery, setCatalogQuery] = useState('')
   const [activeCategoryId, setActiveCategoryId] = useState('all')
   const [adminAccess, setAdminAccess] = useState<{ subject: string; token: string; isAdmin: boolean } | null>(null)
+  const parallaxRef = useRef<HTMLElement | null>(null)
+  const scrollToAboutRef = useRef(false)
 
   useEffect(() => {
-    const onPopState = () => { const route = readRoute(); setView(route.view); setAccountTab(route.tab); setRouteServiceSlug(route.serviceSlug ?? null) }
+    if (view !== 'home') return
+    const scene = parallaxRef.current
+    if (!scene) return
+    let frame = 0
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches
+    const motionScale = prefersReducedMotion ? 0.35 : isCoarsePointer ? 0.62 : 1
+    const updateProgress = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const rect = scene.getBoundingClientRect()
+        const distance = Math.max(1, rect.height - window.innerHeight)
+        const progress = Math.min(1, Math.max(0, -rect.top / distance))
+        scene.style.setProperty('--scene-progress', progress.toFixed(4))
+        scene.style.setProperty('--scene-y', `${(progress * -120 * motionScale).toFixed(1)}px`)
+        scene.style.setProperty('--scene-x', `${(progress * 54 * motionScale).toFixed(1)}px`)
+        scene.style.setProperty('--scene-x-reverse', `${(progress * -54 * motionScale).toFixed(1)}px`)
+        scene.style.setProperty('--scene-y-half', `${(progress * -60 * motionScale).toFixed(1)}px`)
+        scene.style.setProperty('--scene-y-small', `${(progress * 42 * motionScale).toFixed(1)}px`)
+        scene.style.setProperty('--scene-y-third', `${(progress * 40 * motionScale).toFixed(1)}px`)
+        scene.style.setProperty('--scene-mobile-scale', (1 - 0.18 * motionScale + progress * 0.18 * motionScale).toFixed(4))
+        scene.style.setProperty('--scene-scale', (1 + progress * 0.22 * motionScale).toFixed(4))
+        scene.style.setProperty('--scene-rotate', `${(progress * 13 * motionScale - 6 * motionScale).toFixed(2)}deg`)
+        scene.style.setProperty('--hero-opacity', (1 - Math.min(1, progress * 2.8)).toFixed(3))
+        scene.style.setProperty('--scene-top-opacity', Math.min(1, Math.max(0, (progress - 0.4) * 2.8)).toFixed(3))
+        const worldProgress = Math.min(1, Math.max(0, (progress - 0.12) / 0.70))
+        const worldEase = worldProgress * worldProgress * (3 - 2 * worldProgress)
+        scene.style.setProperty('--world-opacity', worldEase.toFixed(3))
+        scene.style.setProperty('--world-enter', worldEase.toFixed(4))
+        const drift = Math.sin(progress * Math.PI * 2.2)
+        scene.style.setProperty('--card-main-drift', `${(drift * 9).toFixed(2)}px`)
+        scene.style.setProperty('--card-back-drift', `${(drift * -12).toFixed(2)}px`)
+        scene.style.setProperty('--card-side-drift', `${(drift * 14).toFixed(2)}px`)
+        scene.style.setProperty('--scene-bottom-opacity', Math.min(1, Math.max(0, (progress - 0.42) * 2.1)).toFixed(3))
+      })
+    }
+    updateProgress()
+    window.addEventListener('scroll', updateProgress, { passive: true })
+    window.addEventListener('resize', updateProgress)
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', updateProgress); window.removeEventListener('resize', updateProgress) }
+  }, [view])
+
+  useEffect(() => {
+    if (view !== 'home') return
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-universe-reveal]'))
+    if (!sections.length || !('IntersectionObserver' in window)) return
+    document.documentElement.classList.add('universe-ready')
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.14, rootMargin: '0px 0px -7% 0px' })
+    sections.forEach(section => observer.observe(section))
+    return () => { observer.disconnect() }
+  }, [view])
+
+  useEffect(() => {
+    if (view !== 'home' || !scrollToAboutRef.current) return
+    document.getElementById('about')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    scrollToAboutRef.current = false
+  }, [view])
+
+  useEffect(() => {
+    const onPopState = () => { const route = readRoute(); window.scrollTo({ top: 0, behavior: 'instant' }); setView(route.view); setAccountTab(route.tab); setRouteServiceSlug(route.serviceSlug ?? null) }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
@@ -105,7 +177,17 @@ function App() {
     const slug = next === 'order' ? serviceSlug ?? selectedService?.slug ?? null : null
     setRouteServiceSlug(slug)
     window.history.pushState({}, '', routePath(next, tab, slug ?? undefined))
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+  const openAbout = () => {
+    if (view === 'home') {
+      document.getElementById('about')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
+    scrollToAboutRef.current = true
+    setView('home')
+    setRouteServiceSlug(null)
+    window.history.pushState({}, '', routePath('home'))
   }
   const login = async () => {
     setAuthError('')
@@ -124,7 +206,7 @@ function App() {
           <button className={view === 'home' ? 'nav-link active' : 'nav-link'} onClick={() => go('home')}>Главная</button>
           <button className={view === 'catalog' ? 'nav-link active' : 'nav-link'} onClick={() => go('catalog')}>Каталог</button>
           <button className={view === 'account' ? 'nav-link active' : 'nav-link'} onClick={() => go('account')}>Личный кабинет</button>
-          <a className="nav-link" href="#about" onClick={() => go('home')}>О проекте</a>
+          <button className="nav-link" onClick={openAbout}>О проекте</button>
         </nav>
         <button className="login-button" onClick={() => { go('account'); if (!session && authConfigured) void login() }}>
           <span>{session ? 'Аккаунт Pocu ID' : 'Войти с Pocu ID'}</span><Icon name="arrow-up-right" size={15} />
@@ -133,7 +215,9 @@ function App() {
 
       {view === 'home' ? (
         <>
-          <section className="hero-section">
+          <section className="pocu-parallax" ref={parallaxRef} aria-label="Интерактивная презентация Pocu Market">
+            <div className="parallax-sticky">
+              <section className="hero-section">
             <div className="hero-copy">
               <div className="eyebrow"><span className="eyebrow-dot" /> ЭКОСИСТЕМА POCU</div>
               <h1>Идеи заслуживают<br /><span>сильной реализации.</span></h1>
@@ -157,32 +241,63 @@ function App() {
               <div className="art-glow" />
             </div>
             <div className="hero-index"><span>01</span><span className="index-line" /><span>POCU MARKET</span></div>
+              </section>
+              <div className="parallax-grid" />
+              <div className="parallax-glow parallax-glow-one" />
+              <div className="parallax-glow parallax-glow-two" />
+              <div className="parallax-copy parallax-copy-top"><span className="section-kicker">POCU / BEYOND THE ORDINARY</span><h2>Пространство<br /><em>для новых идей.</em></h2><p>Прокрутите, чтобы исследовать.</p></div>
+              <div className="parallax-world" aria-hidden="true">
+                <div className="parallax-orbit orbit-a" /><div className="parallax-orbit orbit-b" />
+                <div className="parallax-object object-back"><span>POCU</span><small>CREATIVE ECOSYSTEM</small></div>
+                <div className="parallax-object object-main"><span>p<span>.</span></span><small>MARKET / 001</small></div>
+                <div className="parallax-object object-side"><Icon name="sparkles" size={42} strokeWidth={1.2} /><small>MAKE IT REAL</small></div>
+                <div className="parallax-ring ring-one" /><div className="parallax-ring ring-two" />
+              </div>
+              <div className="parallax-copy parallax-copy-bottom"><span className="section-kicker">ONE PLACE. MANY POSSIBILITIES.</span><h3>От идеи —<br /><em>к результату.</em></h3><button className="primary-button" onClick={() => go('catalog')}>Открыть каталог <Icon name="arrow-up-right" size={16} /></button></div>
+              <div className="parallax-progress"><span>SCROLL TO EXPLORE</span><i /></div>
+            </div>
           </section>
-          <section className="intro-strip" id="about">
+          <section className="intro-strip universe-entry" id="about" data-universe-reveal>
             <span className="section-kicker">01 / О ПРОЕКТЕ</span>
             <p>Не просто каталог услуг.<br /><span>Новая точка взаимодействия</span> с Pocu.</p>
             <span className="intro-note">От первого запроса<br />до готового результата.</span>
           </section>
-          <section className="section-block" id="categories">
+          <section className="section-block" id="categories" data-universe-reveal>
             <div className="section-heading">
               <div><span className="section-kicker">02 / НАПРАВЛЕНИЯ</span><h2>Найдите своё<br /><em>направление.</em></h2></div>
               <p>Выберите направление, чтобы найти подходящую услугу. Условия и детали каждого предложения собраны в его карточке.</p>
             </div>
-            <div className="category-empty">
-              <div className="empty-symbol"><Icon name="sparkles" size={25} /></div>
-              <div><strong>Каталог формируется</strong><span>Скоро здесь появятся доступные направления и услуги.</span></div>
-              <button onClick={() => go('catalog')} aria-label="Открыть каталог"><Icon name="arrow-up-right" size={19} /></button>
-            </div>
+            {catalog.categories.filter(category => catalog.services.some(service => service.categoryId === category.id)).length > 0 ? (
+              <div className="home-category-grid">
+                {catalog.categories.filter(category => catalog.services.some(service => service.categoryId === category.id)).map((category, index) => {
+                  const count = catalog.services.filter(service => service.categoryId === category.id).length
+                  return (
+                    <button className="home-category-card" key={category.id} onClick={() => { setActiveCategoryId(category.id); setCatalogQuery(''); go('catalog') }}>
+                      <span className="home-category-index">0{index + 1} / POCU MARKET</span>
+                      <strong>{category.title}</strong>
+                      <span className="home-category-count">{formatServiceCount(count)}</span>
+                      <i><Icon name="arrow-up-right" size={19} /></i>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="category-empty">
+                <div className="empty-symbol"><Icon name="sparkles" size={25} /></div>
+                <div><strong>{catalogLoading ? 'Подбираем направления' : 'Каталог формируется'}</strong><span>{catalogLoading ? 'Загружаем актуальные предложения Pocu Market.' : 'Скоро здесь появятся доступные направления и услуги.'}</span></div>
+                <button onClick={() => go('catalog')} aria-label="Открыть каталог"><Icon name="arrow-up-right" size={19} /></button>
+              </div>
+            )}
           </section>
-          <section className="benefits-section">
+          <section className="benefits-section" data-universe-reveal>
             <div className="section-heading compact"><div><span className="section-kicker">03 / ПРИНЦИПЫ POCU</span><h2>Сервис, в котором<br /><em>всё на своих местах.</em></h2></div></div>
             <div className="benefit-grid">{benefits.map(item => <article className="benefit-card" key={item.number}><span>{item.number}</span><div><h3>{item.title}</h3><p>{item.text}</p></div><b><Icon name="arrow-up-right" size={18} /></b></article>)}</div>
           </section>
-          <section className="coins-banner">
+          <section className="coins-banner" data-universe-reveal>
             <div className="coin-orb"><Icon name="coins" size={44} strokeWidth={1.25} /></div><div><span className="section-kicker">POCU / REWARDS</span><h2>Больше, чем заказ.<br /><em>Больше возможностей.</em></h2><p>Pocu Coins — единая бонусная программа экосистемы Pocu. Баланс доступен в личном кабинете, а правила начисления настраиваются администрацией.</p></div><span className="coins-label">POCU<br />COINS</span>
           </section>
-          <section className="faq-section">
-            <span className="section-kicker">04 / ВОПРОСЫ</span><h2>Есть вопросы?</h2>
+          <section className="faq-section" data-universe-reveal>
+            <div className="faq-heading"><span className="section-kicker">04 / ВОПРОСЫ</span><h2>Есть вопросы?</h2></div>
             <details><summary>Как оформить заказ?</summary><p>Откройте каталог, выберите услугу и заполните форму. После отправки заявка появится в личном кабинете.</p></details>
             <details><summary>Нужна ли отдельная регистрация?</summary><p>Нет. Используйте Pocu ID — единый аккаунт для сервисов экосистемы Pocu.</p></details>
             <details><summary>Где следить за статусом заказа?</summary><p>Все ваши заявки собраны в разделе «Мои заказы». Там же можно открыть переписку с командой и уточнить детали.</p></details>
