@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react'
 
-export type IconName = 'home' | 'grid' | 'orders' | 'coins' | 'bell' | 'user' | 'arrow-up-right' | 'sparkles' | 'check' | 'clock' | 'file' | 'shield' | 'chevron-right' | 'plus' | 'refresh' | 'logout' | 'chart' | 'arrow-down' | 'arrow-left' | 'arrow-right' | 'search' | 'download'
+export type IconName = 'home' | 'grid' | 'orders' | 'coins' | 'bell' | 'user' | 'arrow-up-right' | 'sparkles' | 'check' | 'clock' | 'file' | 'shield' | 'chevron-right' | 'plus' | 'refresh' | 'logout' | 'chart' | 'arrow-down' | 'arrow-left' | 'arrow-right' | 'search'
 
 const paths: Record<IconName, string> = {
   home: 'M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9 21v-7h6v7',
@@ -24,7 +24,6 @@ const paths: Record<IconName, string> = {
   'arrow-left': 'M19 12H5m7 7-7-7 7-7',
   'arrow-right': 'M5 12h14m-7-7 7 7-7 7',
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM17 17l4 4',
-  download: 'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',
 }
 
 export default function Icon({ name, size = 18, strokeWidth = 1.7, ...props }: SVGProps<SVGSVGElement> & { name: IconName; size?: number; strokeWidth?: number }) {
