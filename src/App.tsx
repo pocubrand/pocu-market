@@ -9,6 +9,11 @@ import { beginPocuIdLogin, completePocuIdCallback, isPocuIdConfigured, restorePo
 
 type View = 'home' | 'catalog' | 'account' | 'admin' | 'order'
 type AccountTab = 'overview' | 'orders' | 'coins' | 'notifications' | 'profile'
+
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
+}
 const BASE_PATH = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL.replace(/\/$/, '')
 function restoreGithubPagesRoute() {
   const redirected = new URLSearchParams(window.location.search).get('pocu-route')
@@ -53,6 +58,10 @@ function App() {
   const [routeServiceSlug, setRouteServiceSlug] = useState<string | null>(initialRoute.serviceSlug ?? null)
   const [session, setSession] = useState<PocuSession | null>(null)
   const [authError, setAuthError] = useState('')
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
+  const [isInstalled, setIsInstalled] = useState(false)
+  const [showInstallHelp, setShowInstallHelp] = useState(false)
+  const isIOSInstall = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
   const authConfigured = isPocuIdConfigured()
   const [selectedService, setSelectedService] = useState<PublicCatalogResponse['services'][number] | null>(null)
   const [catalog, setCatalog] = useState<PublicCatalogResponse>({ categories: [], services: [] })
@@ -63,6 +72,32 @@ function App() {
   const [adminAccess, setAdminAccess] = useState<{ subject: string; token: string; isAdmin: boolean } | null>(null)
   const parallaxRef = useRef<HTMLElement | null>(null)
   const scrollToAboutRef = useRef(false)
+
+  useEffect(() => {
+    const standaloneQuery = window.matchMedia('(display-mode: standalone)')
+    const updateInstalled = () => {
+      const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true
+      setIsInstalled(standaloneQuery.matches || iosStandalone)
+    }
+    updateInstalled()
+    const onBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault()
+      setInstallPrompt(event as BeforeInstallPromptEvent)
+    }
+    const onAppInstalled = () => {
+      setIsInstalled(true)
+      setInstallPrompt(null)
+      setShowInstallHelp(false)
+    }
+    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+    window.addEventListener('appinstalled', onAppInstalled)
+    standaloneQuery.addEventListener('change', updateInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+      window.removeEventListener('appinstalled', onAppInstalled)
+      standaloneQuery.removeEventListener('change', updateInstalled)
+    }
+  }, [])
 
   useEffect(() => {
     if (view !== 'home') return
@@ -200,6 +235,26 @@ function App() {
     catch (error) { setAuthError(error instanceof Error ? error.message : 'Не удалось начать вход через Pocu ID'); go('account') }
   }
   const logout = () => { logoutPocuId(); setSession(null); setAuthError('') }
+  const installApp = async () => {
+    if (isIOSInstall) {
+      setShowInstallHelp(true)
+      return
+    }
+    const installMethod = (navigator as Navigator & { install?: () => Promise<void> }).install
+    if (installMethod) {
+      await installMethod.call(navigator)
+      return
+    }
+    if (installPrompt) {
+      const promptEvent = installPrompt
+      setInstallPrompt(null)
+      await promptEvent.prompt()
+      const choice = await promptEvent.userChoice
+      if (choice.outcome === 'accepted') setIsInstalled(true)
+      return
+    }
+    if (isIOSInstall) setShowInstallHelp(true)
+  }
 
   return (
     <main className="app-shell">
@@ -213,6 +268,9 @@ function App() {
           <button className={view === 'account' ? 'nav-link active' : 'nav-link'} onClick={() => go('account')}>Личный кабинет</button>
           <button className="nav-link" onClick={openAbout}>О проекте</button>
         </nav>
+        {!isInstalled && (installPrompt || isIOSInstall || typeof (navigator as Navigator & { install?: () => Promise<void> }).install === 'function') && (
+          <button className="install-button" onClick={() => void installApp()}><Icon name="download" size={15} /><span>Установить</span></button>
+        )}
         <button className="login-button" onClick={() => { go('account'); if (!session && authConfigured) void login() }}>
           <span>{session ? 'Аккаунт Pocu ID' : 'Войти с Pocu ID'}</span><Icon name="arrow-up-right" size={15} />
         </button>
@@ -351,6 +409,22 @@ function App() {
         <AdminWorkspace onHome={() => go('home')} session={session!} />
       ) : (
         <AccountWorkspace initialActive={accountTab} onTabChange={tab => go('account', tab)} onHome={() => go('home')} session={session} onLogin={() => void login()} onLogout={logout} authError={authError} authConfigured={authConfigured} isAdmin={isAdmin} onAdmin={() => { if (isAdmin) go('admin') }} />
+      )}
+      {showInstallHelp && (
+        <div className="install-help-backdrop" role="presentation" onClick={() => setShowInstallHelp(false)}>
+          <section className="install-help-dialog" role="dialog" aria-modal="true" aria-labelledby="install-help-title" onClick={event => event.stopPropagation()}>
+            <button className="install-help-close" onClick={() => setShowInstallHelp(false)} aria-label="Закрыть">×</button>
+            <span className="section-kicker">POCU MARKET / APP</span>
+            <h2 id="install-help-title">Добавить на экран Домой</h2>
+            <p>Установите Pocu Market на iPhone — он будет открываться отдельно, как обычное приложение.</p>
+            <ol>
+              <li>Нажмите кнопку <strong>«Поделиться»</strong> в Safari.</li>
+              <li>Выберите <strong>«На экран Домой»</strong>.</li>
+              <li>Нажмите <strong>«Добавить»</strong>.</li>
+            </ol>
+            <button className="primary-button install-help-done" onClick={() => setShowInstallHelp(false)}>Понятно</button>
+          </section>
+        </div>
       )}
       <footer className="footer">
         <button className="brand footer-brand" onClick={() => go('home')}><img className="brand-logo" src={`${import.meta.env.BASE_URL}brand-logo.svg`} alt="" /><span>pocu<span className="brand-light">market</span></span></button>

@@ -1343,3 +1343,20 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
   }
 }
+
+
+/* PWA install control and iOS Add to Home Screen guidance. */
+.install-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:42px;padding:10px 14px;border:1px solid #c5a9e83d;border-radius:999px;background:#b9a2d812;color:#e8dff2;font-size:12px;font-weight:650;white-space:nowrap;transition:background .2s,border-color .2s,transform .2s}
+.install-button:hover{background:#b9a2d826;border-color:#c5a9e877;transform:translateY(-1px)}
+.install-button:focus-visible,.install-help-close:focus-visible{outline:2px solid #c8a9ff;outline-offset:3px}
+.install-help-backdrop{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:22px;background:#050407bd;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.install-help-dialog{position:relative;width:min(100%,440px);padding:34px;border:1px solid #ffffff20;border-radius:24px;background:linear-gradient(145deg,#211c29,#111016 72%);box-shadow:0 28px 90px #000a}
+.install-help-dialog h2{margin:14px 0 12px;color:#f5f0fa;font-size:clamp(25px,6vw,34px);line-height:1.12;letter-spacing:-.045em}
+.install-help-dialog p,.install-help-dialog li{color:#b9b1c2;font-size:13px;line-height:1.75}
+.install-help-dialog ol{display:grid;gap:10px;padding-left:22px;margin:22px 0 26px}
+.install-help-dialog li::marker{color:#c6a9e8}
+.install-help-dialog strong{color:#f1eaf8}
+.install-help-close{position:absolute;top:14px;right:15px;width:34px;height:34px;border:1px solid #ffffff1b;border-radius:50%;background:#ffffff09;color:#f5f0fa;font-size:23px;line-height:1}
+.install-help-done{min-height:46px;padding:13px 20px}
+@media(max-width:560px){.topbar{gap:7px}.install-button{min-height:36px;padding:8px 9px;gap:5px;font-size:9px}.install-button svg{width:13px;height:13px}.login-button{max-width:118px}.install-help-dialog{padding:30px 24px 24px}}
+@media(prefers-reduced-motion:reduce){.install-button{transition:none}}
