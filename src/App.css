@@ -1329,3 +1329,17 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
     margin-right:0;
   }
 }
+
+/* Bring the opening slide closer to the navigation on desktop and mobile. */
+@media (min-width: 701px) {
+  .pocu-parallax > .parallax-sticky > .hero-section {
+    padding-top: clamp(18px, 3vh, 40px);
+    padding-bottom: 58px;
+  }
+}
+@media (max-width: 700px) {
+  .pocu-parallax > .parallax-sticky > .hero-section {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
+  }
+}
