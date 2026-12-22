@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-  <defs><linearGradient id="pocu-mark" x1="12" y1="8" x2="82" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#f2edf8"/><stop offset="1" stop-color="#9a83b9"/></linearGradient></defs>
-  <rect x="3" y="3" width="90" height="90" rx="26" fill="#17131e"/>
-  <path d="M27 72V25h22c14 0 23 8 23 21S63 67 49 67H39v5H27Zm12-16h10c7 0 11-3 11-10s-4-10-11-10H39v20Z" fill="url(#pocu-mark)"/>
-  <circle cx="72" cy="72" r="5" fill="#c6a9ef"/>
-</svg>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 3000 3000"><defs><style>.cls-1{fill:url(#linear-gradient);}.cls-2{fill:url(#linear-gradient-2);}</style><linearGradient id="linear-gradient" x1="1977.34" y1="1905.34" x2="2204.05" y2="2090.4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e6e6e6"/><stop offset="1" stop-color="#7f5c99"/></linearGradient><linearGradient id="linear-gradient-2" x1="678.27" y1="1354.28" x2="1815.77" y2="1726.61" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#dacfe6"/><stop offset="1" stop-color="#7f5c99"/></linearGradient></defs><rect class="cls-1" x="2076.79" y="1959.63" width="292.65" height="292.65" rx="146.32"/><path class="cls-2" d="M2223.11,1414.12c0,409.29-307,663.78-797.58,663.78H1055.59v174.38h-425V747.72h795C1916.14,747.72,2223.11,1002.21,2223.11,1414.12Zm-430.28,0c0-202-131.18-320.08-390.92-320.08H1055.59v637.54h346.32C1661.65,1731.58,1792.83,1613.52,1792.83,1414.12Z"/></svg>
