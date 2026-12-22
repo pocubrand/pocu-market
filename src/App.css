@@ -959,8 +959,11 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
 
 /* Live category tiles on the homepage — driven only by published catalog data. */
 .home-category-grid{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
-  gap:14px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),380px));
+  justify-content:start;
+  align-items:stretch;
+  gap:18px;
 }
 .home-category-card{
   position:relative;display:flex;min-width:0;min-height:190px;flex-direction:column;
@@ -1081,7 +1084,9 @@ button:not(.brand):not(.nav-link):not(.text-button) { border: 0 !important; }
 @media(hover:none) and (pointer:coarse){.service-card:hover{transform:none}.service-card:hover .service-card-cover{transform:none}}
 @media(prefers-reduced-motion:reduce){.service-card,.service-card-cover,.service-card>.text-button,.catalog-filter{transition:none}}
 
-@media(min-width:851px){.service-grid{width:100%;max-width:1280px;margin-inline:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),380px));justify-content:center}}
+@media(min-width:1600px){.service-grid{width:100%;max-width:none;margin-inline:0;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:18px}}
+@media(min-width:1200px) and (max-width:1599px){.service-grid{width:100%;max-width:none;margin-inline:0;grid-template-columns:repeat(4,minmax(0,1fr));justify-content:stretch;gap:18px}}
+@media(min-width:851px) and (max-width:1199px){.service-grid{width:100%;max-width:none;margin-inline:0;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch;gap:16px}}
 
 /* Pocu Universe — stable glass rendering. Never fade a backdrop-filter surface itself. */
 .catalog-search{border:1px solid rgba(255,255,255,.075);outline:0}
